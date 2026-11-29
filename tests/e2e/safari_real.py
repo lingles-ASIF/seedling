@@ -11,7 +11,7 @@ Note: Safari's Tab key skips links unless "Press Tab to highlight each item" is
 turned on (Option-Tab otherwise), so keyboard navigation is covered by the
 Playwright WebKit runs, not here.
 """
-import argparse, functools, http.server, json, math, pathlib, platform, re, sys, tempfile, threading, time
+import argparse, functools, http.server, json, math, pathlib, platform, re, struct, sys, tempfile, threading, time, zlib
 
 from selenium import webdriver
 from selenium.webdriver.common.actions import interaction
@@ -21,15 +21,41 @@ from selenium.webdriver.common.by import By
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SETTINGS_RE = re.compile(r'(<script type="application/json" id="seedling-config">)(.*?)(</script>)', re.S)
-COUNT = """const kind = arguments[0];
-  const c = document.getElementById('c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-  let n = 0;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i + 1], b = d[i + 2];
-    if (kind === 'green' && g > r + 15 && g > b) n++;
-    else if (kind === 'trace' && g > r + 30 && g > b + 8 && g < 140) n++;
-  }
-  return n;"""
+# Safari refuses to let scripts read canvas pixels back (getImageData throws
+# "The object is in an invalid state", likely its anti-fingerprinting
+# protection), so pixels are counted from real screenshots: what the visitor sees.
+
+
+def png_pixels(data: bytes):
+    """Decode an 8-bit RGB/RGBA PNG (what WebDriver screenshots are) with the
+    standard library. Yields (r, g, b) for every pixel."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
+    pos, idat, w = 8, b"", 0
+    while pos < len(data):
+        n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, ctype = struct.unpack(">IIBB", body[:10])
+            assert depth == 8 and ctype in (2, 6), f"unsupported PNG (depth {depth}, type {ctype})"
+            bpp = 4 if ctype == 6 else 3
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + n
+    raw, stride, prev = zlib.decompress(idat), w * bpp, bytearray(w * bpp)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b, c = prev[i], prev[i - bpp] if i >= bpp else 0
+            if f == 1: line[i] = (line[i] + a) & 255
+            elif f == 2: line[i] = (line[i] + b) & 255
+            elif f == 3: line[i] = (line[i] + ((a + b) >> 1)) & 255
+            elif f == 4:
+                p = a + b - c; pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        for x in range(0, stride, bpp):
+            yield line[x], line[x + 1], line[x + 2]
+        prev = line
 WATCH = """window.__errors = window.__errors || []; window.__csp = window.__csp || [];
   if (!window.__watching) { window.__watching = true;
     window.addEventListener('error', e => window.__errors.push(String(e.message)));
@@ -77,7 +103,13 @@ class SafariPersona:
         ab.perform()
 
     def count(self, kind):
-        return self.d.execute_script(COUNT, kind)
+        n = 0
+        for r, g, b in png_pixels(self.d.get_screenshot_as_png()):
+            if kind == "green" and g > r + 15 and g > b:
+                n += 1
+            elif kind == "trace" and g > r + 30 and g > b + 8 and g < 140:
+                n += 1
+        return n
 
     def case(self, uid, name, fn):
         try:
@@ -111,8 +143,17 @@ class SafariPersona:
         links = self.wait(lambda: [a for a in self.d.find_elements(By.CSS_SELECTOR, ".leaf-link") if a.is_displayed()], 8)
         if not links:
             return False, "no linked leaf appeared"
-        href = links[0].get_attribute("href")
-        links[0].click()
+        # Linked leaves' click areas can overlap; aim at an unobstructed one and
+        # expect whichever link is actually on top there.
+        t = self.d.execute_script("""const vis = [...document.querySelectorAll('.leaf-link')].filter(a => !a.hidden);
+            const at = a => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                              const top = document.elementFromPoint(x, y); return { x, y, top: top && top.closest('a') }; };
+            for (const a of vis) { const p = at(a); if (p.top === a) return { x: p.x, y: p.y, href: a.href }; }
+            const p = at(vis[0]); return { x: p.x, y: p.y, href: p.top ? p.top.href : vis[0].href };""")
+        href = t["href"]
+        ab = ActionBuilder(self.d, mouse=PointerInput(interaction.POINTER_MOUSE, "mouse"), duration=60)
+        ab.pointer_action.move_to_location(int(t["x"]), int(t["y"])).click()
+        ab.perform()
         ok = self.wait(lambda: self.d.current_url == href, 8)
         title = self.d.title
         return bool(ok) and title.startswith("Target"), f"clicked a leaf -> {self.d.current_url.rsplit('/', 1)[-1]} ({title!r})"

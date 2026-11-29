@@ -83,9 +83,13 @@ class Persona:
 
     # ------------------------------------------------------------ helpers
 
-    async def open(self, url, **extra):
+    async def open(self, url, offline=False, **extra):
         ctx = await self.browser.new_context(**{**self.ctx_args, **extra})
         await ctx.add_init_script(INIT)
+        if offline:
+            # Block every non-file request. (Playwright's offline=True makes
+            # WebKit refuse even file:// pages, so it can't be used here.)
+            await ctx.route(lambda u: not u.startswith("file:"), lambda route: route.abort("internetdisconnected"))
         requests = []
         ctx.on("request", lambda r: requests.append(r.url) if not r.url.startswith("file:") else None)
         page = await ctx.new_page()
@@ -247,11 +251,17 @@ class Persona:
     async def follow_link(self, url):
         page = await self.open(url)
         await self.grow(page, n=200, swings=7.0)
-        a = page.locator(".leaf-link:not([hidden])").first
-        await a.wait_for(state="visible", timeout=8000)
-        href = await a.evaluate("a => a.href")
-        box = await a.bounding_box()
-        cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        await page.locator(".leaf-link:not([hidden])").first.wait_for(state="visible", timeout=8000)
+        # Linked leaves can sit close enough for their click areas to overlap;
+        # a visitor reaches whichever link is on top. Aim at a link that is
+        # unobstructed at its centre, and expect the link actually there.
+        target = await page.evaluate("""() => {
+            const vis = [...document.querySelectorAll('.leaf-link')].filter(a => !a.hidden);
+            const at = a => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                              const top = document.elementFromPoint(x, y); return { x, y, top: top && top.closest('a') }; };
+            for (const a of vis) { const p = at(a); if (p.top === a) return { x: p.x, y: p.y, href: a.href, covered: 0 }; }
+            const p = at(vis[0]); return { x: p.x, y: p.y, href: p.top ? p.top.href : vis[0].href, covered: 1 }; }""")
+        href, cx, cy = target["href"], target["x"], target["y"]
         async with page.expect_navigation(timeout=8000):
             if self.mobile:
                 await page.touchscreen.tap(cx, cy)
@@ -261,7 +271,8 @@ class Persona:
         title = await page.title()
         ok = page.url == href and title.startswith("Target")
         await page.context.close()
-        return ok, f"{'tapped' if self.mobile else 'clicked'} a leaf -> {page.url.rsplit('/', 1)[-1]} ({title!r})"
+        note = " (all linked leaves overlapped; followed the one on top)" if target["covered"] else ""
+        return ok, f"{'tapped' if self.mobile else 'clicked'} a leaf -> {page.url.rsplit('/', 1)[-1]} ({title!r}){note}"
 
     async def l2_follow(self):
         return await self.follow_link(self.vine_links)
@@ -271,10 +282,16 @@ class Persona:
 
     async def l3_keyboard(self):
         page = await self.open(self.vine_links)
-        await page.keyboard.press("Tab")
-        focus = await page.evaluate("""() => { const a = document.activeElement;
+        focused = """() => { const a = document.activeElement;
             if (!a || !a.closest('#link-list')) return null;
-            const r = a.getBoundingClientRect(); return { label: a.textContent, w: r.width, h: r.height } }""")
+            const r = a.getBoundingClientRect(); return { label: a.textContent, w: r.width, h: r.height } }"""
+        await page.keyboard.press("Tab")
+        focus, how = await page.evaluate(focused), "Tab"
+        if not focus:
+            # Safari (WebKit) skips links on Tab by default; its users press
+            # Option-Tab (Alt+Tab here), so the persona does too.
+            await page.keyboard.press("Alt+Tab")
+            focus, how = await page.evaluate(focused), "Option-Tab (Safari's link key)"
         if not focus or focus["w"] < 10:
             await page.context.close()
             return False, f"Tab did not reach a visible link: {focus}"
@@ -283,7 +300,7 @@ class Persona:
         ok = (await page.title()).startswith("Target")
         url = page.url.rsplit("/", 1)[-1]
         await page.context.close()
-        return ok, f"Tab -> {focus['label']!r} (visible), Enter -> {url}"
+        return ok, f"{how} -> {focus['label']!r} (visible), Enter -> {url}"
 
     async def l4_names(self):
         page = await self.open(self.vine_links)
