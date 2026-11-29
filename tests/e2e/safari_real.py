@@ -7,9 +7,12 @@ behaviour on top. This drives the actual Safari app through Apple's
 One-time setup on the Mac (CI does this):  sudo safaridriver --enable
 Usage:  python3 tests/e2e/safari_real.py [--out results.json]
 
-Note: Safari's Tab key skips links unless "Press Tab to highlight each item" is
-turned on (Option-Tab otherwise), so keyboard navigation is covered by the
-Playwright WebKit runs, not here.
+Keyboard navigation is covered by the Playwright WebKit runs, not here.
+
+Safari's WebDriver screenshots can leave out what a page draws on a canvas, and
+Safari refuses canvas readback. So growth is checked from the screenshot first
+and, if that shows nothing, from the drawing itself: a small probe counts the
+strong green strokes and fills the page asks Safari to paint each frame.
 """
 import argparse, functools, http.server, json, math, pathlib, platform, re, struct, sys, tempfile, threading, time, zlib
 
@@ -62,6 +65,28 @@ WATCH = """window.__errors = window.__errors || []; window.__csp = window.__csp 
     document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective)); }"""
 
 
+# Counts strong (alpha > 0.3) green strokes and fills, and animation frames.
+PROBE = """if (!window.__probe) {
+  window.__probe = { green: 0, frames: 0 };
+  const P = CanvasRenderingContext2D.prototype;
+  const strong = s => { const m = String(s).match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    let r, g, b, a = 1;
+    if (m) { r = parseInt(m[1], 16); g = parseInt(m[2], 16); b = parseInt(m[3], 16); }
+    else { const n = String(s).match(/[\\d.]+/g); if (!n || n.length < 3) return false;
+           [r, g, b] = n.map(Number); if (n.length > 3) a = Number(n[3]); }
+    return a > 0.3 && g > r + 15 && g > b; };
+  for (const [fn, prop] of [['stroke', 'strokeStyle'], ['fill', 'fillStyle']]) {
+    const orig = P[fn];
+    P[fn] = function (...args) { if (strong(this[prop])) window.__probe.green++; return orig.apply(this, args); };
+  }
+  const tick = () => { window.__probe.frames++; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+}"""
+SAMPLE = """const done = arguments[arguments.length - 1];
+  window.__probe.green = 0; window.__probe.frames = 0;
+  setTimeout(() => done([window.__probe.green, window.__probe.frames]), 500);"""
+GROWN, GONE = 5.0, 0.5  # green draws per frame (Chromium: ~56-74 grown, 0 bare seed)
+
+
 def write_variant(src: pathlib.Path, block: str, out: pathlib.Path):
     html = src.read_text(encoding="utf-8")
     out.write_text(SETTINGS_RE.sub(lambda m: m.group(1) + block + m.group(3), html, count=1), encoding="utf-8")
@@ -76,6 +101,7 @@ class SafariPersona:
         self.d.get(f"{self.base}/{name}")
         self.wait(lambda: self.d.execute_script("const c = document.getElementById('c'); return !!c && c.width > 0"), 10)
         self.d.execute_script(WATCH)
+        self.d.execute_script(PROBE)
         time.sleep(0.3)
         return round((time.perf_counter() - t0) * 1000)
 
@@ -111,6 +137,21 @@ class SafariPersona:
                 n += 1
         return n
 
+    def drawn(self):
+        """Strong green draws per animation frame over half a second."""
+        g, f = self.d.execute_async_script(SAMPLE)
+        return g / max(f, 1)
+
+    def evidence(self, kind, need):
+        """(ok, detail): screenshot pixels if the screenshot shows the plant,
+        otherwise what Safari was asked to draw."""
+        px = self.wait(lambda: (lambda v: v if v > need else 0)(self.count(kind)), 6) or self.count(kind)
+        if px > need:
+            return True, f"{px} {kind} px in the screenshot"
+        per = self.wait(lambda: (lambda v: v if v >= GROWN else 0)(self.drawn()), 6) or self.drawn()
+        return per >= GROWN, (f"{per:.1f} green draws per frame (limit {GROWN}); "
+                              f"Safari's screenshot showed {px} {kind} px (it can omit canvas content)")
+
     def case(self, uid, name, fn):
         try:
             ok, detail = fn()
@@ -126,16 +167,19 @@ class SafariPersona:
     def grow(self):
         self.open("vine-plain.html")
         self.sweep()
-        n = self.wait(lambda: (lambda v: v if v > 500 else 0)(self.count("green")), 10) or self.count("green")
-        return n > 500, f"{n} green px from real pointer moves"
+        ok, detail = self.evidence("green", 500)
+        return ok, f"real pointer moves: {detail}"
 
     def wither(self):
         self.open("vine-plain.html")
         self.sweep()
-        self.wait(lambda: self.count("green") > 500, 10)
+        grown = self.wait(lambda: (lambda v: v if v >= GROWN else 0)(self.drawn()), 8) or self.drawn()
+        if grown < GROWN:
+            return False, f"never grew: {grown:.1f} green draws per frame"
         self.d.execute_script("document.documentElement.dispatchEvent(new PointerEvent('pointerleave'))")
-        ok = self.wait(lambda: self.count("green") < 50, 8)
-        return bool(ok), f"pointer left: {self.count('green')} green px remain"
+        self.wait(lambda: self.drawn() < GONE, 8)
+        left = self.drawn()
+        return left < GONE, f"grown {grown:.1f} -> {left:.1f} green draws per frame after the pointer left"
 
     def follow(self, page):
         self.open(page)
@@ -168,8 +212,8 @@ class SafariPersona:
     def birch(self):
         self.open("birch-links.html")
         self.sweep(n=200, swings=17.0, reach=0.33)
-        t = self.wait(lambda: (lambda v: v if v > 300 else 0)(self.count("trace")), 10) or self.count("trace")
-        return t > 300, f"circuit birch: {t} trace px"
+        ok, detail = self.evidence("trace", 300)
+        return ok, f"circuit birch: {detail}"
 
     def clean(self):
         self.open("birch-links.html")
