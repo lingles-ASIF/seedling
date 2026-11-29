@@ -1,0 +1,3 @@
+# Cross-browser persona tests (all platforms). Lock with:
+#   pip-compile --generate-hashes --allow-unsafe -o requirements.txt requirements.in
+playwright==1.63.0

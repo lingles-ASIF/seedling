@@ -1,0 +1,3 @@
+# Real Safari check (macOS only): Selenium drives Apple safaridriver. Lock with:
+#   pip-compile --generate-hashes --allow-unsafe -o requirements-safari.txt requirements-safari.in
+selenium==4.54.0

@@ -11,6 +11,13 @@ from conventional commit messages.
 
 ### Added
 
+- Cross-browser end-user personas (`tests/e2e/`, workflow `Cross-browser`):
+  a desktop persona (mouse, keyboard) in Chrome, Edge, Firefox and WebKit on
+  Windows, macOS and Linux plus real Safari, and a mobile persona (touch,
+  rotation) on emulated iPhone, iPad, Pixel and Galaxy devices, covering
+  grow & interact, links, layout & devices, and speed & reliability on every
+  pull request. One required check: "Cross-browser (all)". Test dependencies
+  are pinned with checksums; CI's Playwright install is now pinned too.
 - Circuit-board birch tree (`Style::CircuitBirch`, optional Cargo feature
   `circuit`): a straight trunk rises toward the pointer; branches leave it at
   45° and route toward the pointer like circuit traces (straight runs, 45°
