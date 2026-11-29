@@ -29,6 +29,8 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 23 | 2026-11-29 17:54:12 EST | `0072a8e565` | test(e2e): cross-browser desktop and mobile end-user personas | 11 | +1168/-1 | not run (no gated paths changed) |
 | 24 | 2026-11-29 18:07:43 EST | `8d50323ce1` | test(e2e): fix the four cross-browser failures from the first matrix run | 2 | +82/-24 | not run (no gated paths changed) |
 | 25 | 2026-11-29 18:10:03 EST | `0c666086f9` | fix(audit): leave log-only commits out of the audit log | 3 | +26/-146 | not run (no gated paths changed) |
+| 26 | 2026-11-29 18:28:26 EST | `85f087ded7` | fix(web): keyboard links reachable with plain Tab in Safari | 5 | +23/-3 | 100.0/95 PASS (fast, tree 8c258e21a8) |
+| 27 | 2026-11-29 18:28:37 EST | `f66ccb43b1` | test(e2e): real Safari checks growth from draws when screenshots omit the canvas | 1 | +54/-10 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -452,3 +454,29 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `governance/audit/AUDIT_LOG.md` | 19 | 136 |
   | `governance/audit/audit_log.jsonl` | 0 | 9 |
   | `tools/audit.py` | 7 | 1 |
+
+### 2026-11-29 18:28:26 EST `85f087ded7` fix(web): keyboard links reachable with plain Tab in Safari
+
+- Commit: `85f087ded7789f9b14cd04f4c2a9ebd33ebba172`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: 100.0/95 PASS (fast, tree 8c258e21a8)
+- Changes: 5 file(s), +23 / -3
+
+  | File | + | - |
+  |---|---:|---:|
+  | `CHANGELOG.md` | 8 | 0 |
+  | `README.md` | 1 | 1 |
+  | `demos/circuit-birch.html` | 5 | 1 |
+  | `seedling.html` | 5 | 1 |
+  | `web/template.html` | 4 | 0 |
+
+### 2026-11-29 18:28:37 EST `f66ccb43b1` test(e2e): real Safari checks growth from draws when screenshots omit the canvas
+
+- Commit: `f66ccb43b1a1490f0969ce2c3ed0e2254e1dc635`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 1 file(s), +54 / -10
+
+  | File | + | - |
+  |---|---:|---:|
+  | `tests/e2e/safari_real.py` | 54 | 10 |
