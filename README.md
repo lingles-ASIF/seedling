@@ -67,7 +67,7 @@ at the top of `<body>` in `web/template.html` (or directly in `seedling.html`):
   as plain text, never as HTML.
 - **Everyone can use them:** linked leaves get a gold ring and a label on
   hover. Keyboard and screen-reader visitors get the same links as a list that
-  appears when they press Tab.
+  appears when they press Tab (in Safari too, with no setting to change).
 - **Persist:** with links, the grown plant stays when the pointer leaves, so
   visitors can come back and click; returning to the seed still resets it.
   Set `"persist": false` for the original wither-away behaviour.

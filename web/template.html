@@ -197,6 +197,10 @@ const WASM_BASE64 = "__WASM_BASE64__";
     for (const l of SETTINGS.links) {
       const li = document.createElement('li'), a = makeLink(l, '');
       a.textContent = l.label;
+      // An explicit tabindex puts the link in Safari's plain Tab order too
+      // (by default Safari's Tab skips links unless the visitor turns on
+      // "Press Tab to highlight each item").
+      a.tabIndex = 0;
       li.append(a); ul.append(li);
     }
     nav.hidden = false;

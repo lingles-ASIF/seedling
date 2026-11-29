@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PdDdZe+u3wrXoUbTcVzcVXW93yUMzws4DVnpjwO1I1g=' 'wasm-unsafe-eval'; style-src 'sha256-gZOG766Rm1ZPnBsbZfwFptRhLAkXW8rADAJMpUONsc0='; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bp9ZtcKAMIn00dRu4z03Psl6O0KB2FI78ka3GEzBX/A=' 'wasm-unsafe-eval'; style-src 'sha256-gZOG766Rm1ZPnBsbZfwFptRhLAkXW8rADAJMpUONsc0='; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Seedling</title>
 <style>
@@ -197,6 +197,10 @@ const WASM_BASE64 = "AGFzbQEAAAABTQ9gAn9/AGAAAGABfwF/YAF9AX1gAX8AYAABfWADfX1/AGA
     for (const l of SETTINGS.links) {
       const li = document.createElement('li'), a = makeLink(l, '');
       a.textContent = l.label;
+      // An explicit tabindex puts the link in Safari's plain Tab order too
+      // (by default Safari's Tab skips links unless the visitor turns on
+      // "Press Tab to highlight each item").
+      a.tabIndex = 0;
       li.append(a); ul.append(li);
     }
     nav.hidden = false;

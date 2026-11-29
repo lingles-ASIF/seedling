@@ -9,6 +9,14 @@ from conventional commit messages.
 
 ## [Unreleased]
 
+### Fixed
+
+- Keyboard links now work with plain Tab in Safari too. Safari's Tab skips
+  links by default, so the keyboard link list gives each link an explicit
+  tab stop.
+- The audit log leaves out commits that only update the audit log, so it no
+  longer changes again after every commit.
+
 ### Added
 
 - Cross-browser end-user personas (`tests/e2e/`, workflow `Cross-browser`):
