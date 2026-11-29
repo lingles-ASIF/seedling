@@ -59,6 +59,18 @@ def settings(page: pathlib.Path, block: str, out: pathlib.Path) -> str:
     return out.as_uri()
 
 
+# The centre of a linked leaf that nothing covers (or, if all overlap, the
+# topmost link at the first one's centre).
+AIM = """() => {
+    const vis = [...document.querySelectorAll('.leaf-link')].filter(a => !a.hidden);
+    const at = a => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                      const top = document.elementFromPoint(x, y); return { x, y, top: top && top.closest('a') }; };
+    for (const a of vis) { const p = at(a); if (p.top === a) return { x: p.x, y: p.y, href: a.href, covered: 0 }; }
+    const p = at(vis[0]); return { x: p.x, y: p.y, href: p.top ? p.top.href : vis[0].href, covered: 1 }; }"""
+# The link under a point right now, if any.
+UNDER = """([x, y]) => { const e = document.elementFromPoint(x, y); const a = e && e.closest('a.leaf-link');
+    return a ? a.href : null; }"""
+
 class Persona:
     def __init__(self, browser, persona, context_args, tmp):
         self.browser, self.persona, self.ctx_args, self.tmp = browser, persona, context_args, tmp
@@ -255,18 +267,26 @@ class Persona:
         # Linked leaves can sit close enough for their click areas to overlap;
         # a visitor reaches whichever link is on top. Aim at a link that is
         # unobstructed at its centre, and expect the link actually there.
-        target = await page.evaluate("""() => {
-            const vis = [...document.querySelectorAll('.leaf-link')].filter(a => !a.hidden);
-            const at = a => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
-                              const top = document.elementFromPoint(x, y); return { x, y, top: top && top.closest('a') }; };
-            for (const a of vis) { const p = at(a); if (p.top === a) return { x: p.x, y: p.y, href: a.href, covered: 0 }; }
-            const p = at(vis[0]); return { x: p.x, y: p.y, href: p.top ? p.top.href : vis[0].href, covered: 1 }; }""")
+        target = await page.evaluate(AIM)
         href, cx, cy = target["href"], target["x"], target["y"]
+        if not self.mobile:
+            # Like a visitor: move onto the leaf, let the plant settle (it holds
+            # still while the pointer is on a link), then click the link that
+            # is actually under the pointer. Branches can still shift while the
+            # pointer travels there, so re-aim if it landed off every link.
+            for _ in range(3):
+                await page.mouse.move(cx, cy, steps=3)
+                await page.wait_for_timeout(400)
+                under = await page.evaluate(UNDER, [cx, cy])
+                if under:
+                    href = under
+                    break
+                t = await page.evaluate(AIM)
+                href, cx, cy = t["href"], t["x"], t["y"]
         async with page.expect_navigation(timeout=8000):
             if self.mobile:
                 await page.touchscreen.tap(cx, cy)
             else:
-                await page.mouse.move(cx, cy, steps=3)
                 await page.mouse.click(cx, cy)
         title = await page.title()
         ok = page.url == href and title.startswith("Target")

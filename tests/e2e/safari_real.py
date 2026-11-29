@@ -189,14 +189,31 @@ class SafariPersona:
             return False, "no linked leaf appeared"
         # Linked leaves' click areas can overlap; aim at an unobstructed one and
         # expect whichever link is actually on top there.
-        t = self.d.execute_script("""const vis = [...document.querySelectorAll('.leaf-link')].filter(a => !a.hidden);
+        aim = """const vis = [...document.querySelectorAll('.leaf-link')].filter(a => !a.hidden);
             const at = a => { const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
                               const top = document.elementFromPoint(x, y); return { x, y, top: top && top.closest('a') }; };
             for (const a of vis) { const p = at(a); if (p.top === a) return { x: p.x, y: p.y, href: a.href }; }
-            const p = at(vis[0]); return { x: p.x, y: p.y, href: p.top ? p.top.href : vis[0].href };""")
-        href = t["href"]
+            const p = at(vis[0]); return { x: p.x, y: p.y, href: p.top ? p.top.href : vis[0].href };"""
+        under = """const e = document.elementFromPoint(arguments[0], arguments[1]); const a = e && e.closest('a.leaf-link');
+            return a ? a.href : null;"""
+        # Like a visitor: move onto the leaf, let the plant settle (it holds
+        # still while the pointer is on a link), then click the link actually
+        # under the pointer; re-aim if branches shifted it away on the way.
+        t = self.d.execute_script(aim)
+        x, y, href = int(t["x"]), int(t["y"]), t["href"]
+        for _ in range(3):
+            ab = ActionBuilder(self.d, mouse=PointerInput(interaction.POINTER_MOUSE, "mouse"), duration=60)
+            ab.pointer_action.move_to_location(x, y)
+            ab.perform()
+            time.sleep(0.4)
+            h = self.d.execute_script(under, x, y)
+            if h:
+                href = h
+                break
+            t = self.d.execute_script(aim)
+            x, y, href = int(t["x"]), int(t["y"]), t["href"]
         ab = ActionBuilder(self.d, mouse=PointerInput(interaction.POINTER_MOUSE, "mouse"), duration=60)
-        ab.pointer_action.move_to_location(int(t["x"]), int(t["y"])).click()
+        ab.pointer_action.click()
         ab.perform()
         ok = self.wait(lambda: self.d.current_url == href, 8)
         title = self.d.title
