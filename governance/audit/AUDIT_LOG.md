@@ -36,6 +36,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 30 | 2026-11-29 17:54:12 EST | `0072a8e565` | test(e2e): cross-browser desktop and mobile end-user personas | 11 | +1168/-1 | not run (no gated paths changed) |
 | 31 | 2026-11-29 17:54:13 EST | `a4c8522c4c` | chore(audit): record audit log through the cross-browser personas | 2 | +37/-0 | not run (no gated paths changed) |
 | 32 | 2026-11-29 18:07:43 EST | `8d50323ce1` | test(e2e): fix the four cross-browser failures from the first matrix run | 2 | +82/-24 | not run (no gated paths changed) |
+| 33 | 2026-11-29 18:07:49 EST | `d1fbb27d73` | chore(audit): record audit log through the cross-browser fixes | 2 | +28/-0 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -542,3 +543,15 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   |---|---:|---:|
   | `tests/e2e/personas.py` | 28 | 11 |
   | `tests/e2e/safari_real.py` | 54 | 13 |
+
+### 2026-11-29 18:07:49 EST `d1fbb27d73` chore(audit): record audit log through the cross-browser fixes
+
+- Commit: `d1fbb27d73fd790262c0037384011b5b6e09d4dd`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 2 file(s), +28 / -0
+
+  | File | + | - |
+  |---|---:|---:|
+  | `governance/audit/AUDIT_LOG.md` | 26 | 0 |
+  | `governance/audit/audit_log.jsonl` | 2 | 0 |
