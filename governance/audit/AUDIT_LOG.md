@@ -1,6 +1,6 @@
 # Seedling audit log
 
-Every commit in this repository, oldest first, regenerated deterministically from `git log` by `python3 tools/audit.py rebuild` (run automatically by the post-commit hook). Do not edit by hand. Timestamps are commit times in America/New_York. Because a hook may not create commits, this file is always complete up to the commit *before* the one that contains it.
+Every commit in this repository, oldest first, regenerated deterministically from `git log` by `python3 tools/audit.py rebuild` (run automatically by the post-commit hook). Do not edit by hand. Timestamps are commit times in America/New_York. Because a hook may not create commits, this file is always complete up to the commit *before* the one that contains it. Commits that only update this log are left out.
 
 | # | When | Commit | Subject | Files | +/- | Security gate |
 |---:|---|---|---|---:|---|---|
@@ -10,33 +10,24 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 4 | 2026-11-12 10:43:12 EST | `bbddacc381` | build(hooks): local change monitor and deterministic audit log | 6 | +389/-0 | not run (no gated paths changed) |
 | 5 | 2026-11-12 10:43:19 EST | `09ef3154f6` | ci: GitHub change manager (CI, release, tracker) and project templates | 17 | +1185/-0 | not run (no gated paths changed) |
 | 6 | 2026-11-12 10:43:29 EST | `13d37642d8` | docs(governance): one-page governance map and README additions | 9 | +275/-0 | 100.0/95 PASS (fast, tree 2755fd60e7) |
-| 7 | 2026-11-12 10:43:47 EST | `9074b441c3` | chore(audit): record audit log through the governance commits | 2 | +21/-0 | not run (no gated paths changed) |
-| 8 | 2026-11-12 10:44:06 EST | `f7957d3cf6` | docs(legal): keep addresses out of NOTICE and AUTHORS | 4 | +21/-4 | not run (no gated paths changed) |
-| 9 | 2026-11-12 10:45:30 EST | `cd605045f6` | docs: merge governance and authorship sections; add crates.io metadata | 5 | +66/-1 | 100.0/95 PASS (fast, tree 8c4d778fae) |
-| 10 | 2026-11-15 21:21:18 EST | `53d2aa552b` | docs: set owner to Scott Lingley (@lingles-ASIF); prepare sponsorships | 15 | +90/-38 | 100.0/95 PASS (fast, tree 850c724341) |
-| 11 | 2026-11-15 21:28:36 EST | `7c78a32afd` | chore(audit): record audit log through the ownership update | 2 | +27/-0 | not run (no gated paths changed) |
-| 12 | 2026-11-16 10:54:10 EST | `afcdc571b0` | chore(tracker): update project status [skip ci] | 1 | +47/-0 | not run (no gated paths changed) |
-| 13 | 2026-11-16 19:40:32 EST | `aaad94b7cb` | fix(ci): make the security gate pass on GitHub runners | 7 | +26/-8 | 100.0/95 PASS (fast, tree 8f43924446) |
-| 14 | 2026-11-17 20:48:51 EST | `4c6d7cc053` | chore(tracker): stop committing to main; report via issue and artifacts | 8 | +29/-65 | 100.0/95 PASS (fast, tree fd976f3b14) |
-| 15 | 2026-11-17 20:50:09 EST | `95bece2abe` | chore(audit): record audit log through the tracker change | 2 | +66/-0 | not run (no gated paths changed) |
-| 16 | 2026-11-18 20:10:42 EST | `2b7e4262ee` | test(browser): wait for outcomes instead of fixed delays; run CI once per change | 2 | +27/-11 | 100.0/95 PASS (fast, tree f117a740e1) |
-| 17 | 2026-11-18 20:10:54 EST | `2a428ce09d` | chore(audit): record audit log through the browser-check fix | 2 | +28/-0 | not run (no gated paths changed) |
-| 18 | 2026-11-18 20:10:54 EST | `19abb193c3` | ci: Bump actions/checkout from 5 to 7 | 3 | +4/-4 | not run (no gated paths changed) |
-| 19 | 2026-11-18 20:10:56 EST | `2e459031a0` | ci: Bump actions/upload-artifact from 6 to 7 | 3 | +3/-3 | not run (no gated paths changed) |
-| 20 | 2026-11-18 20:20:52 EST | `e66e2e73df` | ci: Bump actions/setup-python from 6 to 7 | 1 | +1/-1 | not run (no gated paths changed) |
-| 21 | 2026-11-18 20:20:54 EST | `e9833623c5` | ci: Bump actions/setup-python from 6 to 7 in /.github/actions/setup | 1 | +1/-1 | not run (no gated paths changed) |
-| 22 | 2026-11-18 20:21:52 EST | `16a549a35c` | ci: Bump actions/github-script from 8 to 9 | 1 | +1/-1 | not run (no gated paths changed) |
-| 23 | 2026-11-18 20:21:52 EST | `6b3c5c4e20` | ci: Bump actions/download-artifact from 4 to 8 | 1 | +1/-1 | not run (no gated paths changed) |
-| 24 | 2026-11-22 20:46:00 EST | `8d8b65eda6` | refactor: split into the seedling library and a thin seedling-wasm wrapper | 22 | +1533/-799 | 100.0/95 PASS (fast, tree b82a7c796a) |
-| 25 | 2026-11-22 20:46:11 EST | `6ae7785ecf` | chore(audit): record audit log through the library split | 2 | +130/-0 | not run (no gated paths changed) |
-| 26 | 2026-11-22 20:57:50 EST | `21f1434036` | feat: leaf links (handed out in growth order), persist, and rest | 11 | +881/-104 | 100.0/95 PASS (fast, tree 939f61b739) |
-| 27 | 2026-11-22 20:58:02 EST | `0ff868aad5` | chore(audit): record audit log through leaf links | 2 | +37/-0 | not run (no gated paths changed) |
-| 28 | 2026-11-22 21:10:09 EST | `b80bb9b798` | feat(circuit): circuit-board birch tree, an optional growth style | 16 | +1571/-32 | 100.0/95 PASS (fast, tree 73aec1e024) |
-| 29 | 2026-11-22 21:10:22 EST | `8b4ad9edba` | chore(audit): record audit log through the circuit birch | 2 | +42/-0 | not run (no gated paths changed) |
-| 30 | 2026-11-29 17:54:12 EST | `0072a8e565` | test(e2e): cross-browser desktop and mobile end-user personas | 11 | +1168/-1 | not run (no gated paths changed) |
-| 31 | 2026-11-29 17:54:13 EST | `a4c8522c4c` | chore(audit): record audit log through the cross-browser personas | 2 | +37/-0 | not run (no gated paths changed) |
-| 32 | 2026-11-29 18:07:43 EST | `8d50323ce1` | test(e2e): fix the four cross-browser failures from the first matrix run | 2 | +82/-24 | not run (no gated paths changed) |
-| 33 | 2026-11-29 18:07:49 EST | `d1fbb27d73` | chore(audit): record audit log through the cross-browser fixes | 2 | +28/-0 | not run (no gated paths changed) |
+| 7 | 2026-11-12 10:44:06 EST | `f7957d3cf6` | docs(legal): keep addresses out of NOTICE and AUTHORS | 4 | +21/-4 | not run (no gated paths changed) |
+| 8 | 2026-11-12 10:45:30 EST | `cd605045f6` | docs: merge governance and authorship sections; add crates.io metadata | 5 | +66/-1 | 100.0/95 PASS (fast, tree 8c4d778fae) |
+| 9 | 2026-11-15 21:21:18 EST | `53d2aa552b` | docs: set owner to Scott Lingley (@lingles-ASIF); prepare sponsorships | 15 | +90/-38 | 100.0/95 PASS (fast, tree 850c724341) |
+| 10 | 2026-11-16 10:54:10 EST | `afcdc571b0` | chore(tracker): update project status [skip ci] | 1 | +47/-0 | not run (no gated paths changed) |
+| 11 | 2026-11-16 19:40:32 EST | `aaad94b7cb` | fix(ci): make the security gate pass on GitHub runners | 7 | +26/-8 | 100.0/95 PASS (fast, tree 8f43924446) |
+| 12 | 2026-11-17 20:48:51 EST | `4c6d7cc053` | chore(tracker): stop committing to main; report via issue and artifacts | 8 | +29/-65 | 100.0/95 PASS (fast, tree fd976f3b14) |
+| 13 | 2026-11-18 20:10:42 EST | `2b7e4262ee` | test(browser): wait for outcomes instead of fixed delays; run CI once per change | 2 | +27/-11 | 100.0/95 PASS (fast, tree f117a740e1) |
+| 14 | 2026-11-18 20:10:54 EST | `19abb193c3` | ci: Bump actions/checkout from 5 to 7 | 3 | +4/-4 | not run (no gated paths changed) |
+| 15 | 2026-11-18 20:10:56 EST | `2e459031a0` | ci: Bump actions/upload-artifact from 6 to 7 | 3 | +3/-3 | not run (no gated paths changed) |
+| 16 | 2026-11-18 20:20:52 EST | `e66e2e73df` | ci: Bump actions/setup-python from 6 to 7 | 1 | +1/-1 | not run (no gated paths changed) |
+| 17 | 2026-11-18 20:20:54 EST | `e9833623c5` | ci: Bump actions/setup-python from 6 to 7 in /.github/actions/setup | 1 | +1/-1 | not run (no gated paths changed) |
+| 18 | 2026-11-18 20:21:52 EST | `16a549a35c` | ci: Bump actions/github-script from 8 to 9 | 1 | +1/-1 | not run (no gated paths changed) |
+| 19 | 2026-11-18 20:21:52 EST | `6b3c5c4e20` | ci: Bump actions/download-artifact from 4 to 8 | 1 | +1/-1 | not run (no gated paths changed) |
+| 20 | 2026-11-22 20:46:00 EST | `8d8b65eda6` | refactor: split into the seedling library and a thin seedling-wasm wrapper | 22 | +1533/-799 | 100.0/95 PASS (fast, tree b82a7c796a) |
+| 21 | 2026-11-22 20:57:50 EST | `21f1434036` | feat: leaf links (handed out in growth order), persist, and rest | 11 | +881/-104 | 100.0/95 PASS (fast, tree 939f61b739) |
+| 22 | 2026-11-22 21:10:09 EST | `b80bb9b798` | feat(circuit): circuit-board birch tree, an optional growth style | 16 | +1571/-32 | 100.0/95 PASS (fast, tree 73aec1e024) |
+| 23 | 2026-11-29 17:54:12 EST | `0072a8e565` | test(e2e): cross-browser desktop and mobile end-user personas | 11 | +1168/-1 | not run (no gated paths changed) |
+| 24 | 2026-11-29 18:07:43 EST | `8d50323ce1` | test(e2e): fix the four cross-browser failures from the first matrix run | 2 | +82/-24 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -154,18 +145,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `tools/install-hooks.sh` | 0 | 0 |
   | `tools/seedling_config.py` | 0 | 0 |
 
-### 2026-11-12 10:43:47 EST `9074b441c3` chore(audit): record audit log through the governance commits
-
-- Commit: `9074b441c3736ddc8366d22e524c7006f5624161`
-- Author: Scott L.; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +21 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 20 | 0 |
-  | `governance/audit/audit_log.jsonl` | 1 | 0 |
-
 ### 2026-11-12 10:44:06 EST `f7957d3cf6` docs(legal): keep addresses out of NOTICE and AUTHORS
 
 - Commit: `f7957d3cf6b2e432fa17ea8d50fb2e5b0afa365c`
@@ -220,18 +199,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `governance/config.toml` | 3 | 3 |
   | `tools/tracker.py` | 2 | 1 |
 
-### 2026-11-15 21:28:36 EST `7c78a32afd` chore(audit): record audit log through the ownership update
-
-- Commit: `7c78a32afdf079a7fe721f2cd275c7ff2d79dd48`
-- Author: Scott Lingley; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +27 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 26 | 0 |
-  | `governance/audit/audit_log.jsonl` | 1 | 0 |
-
 ### 2026-11-16 10:54:10 EST `afcdc571b0` chore(tracker): update project status [skip ci]
 
 - Commit: `afcdc571b0b2d6033ca85b64273a4a8f364771a4`
@@ -278,18 +245,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `governance/TRACKER.md` | 0 | 47 |
   | `governance/config.toml` | 1 | 1 |
 
-### 2026-11-17 20:50:09 EST `95bece2abe` chore(audit): record audit log through the tracker change
-
-- Commit: `95bece2abe7cfb7b1588f03d61a10dcc54c16a20`
-- Author: Scott Lingley; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +66 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 62 | 0 |
-  | `governance/audit/audit_log.jsonl` | 4 | 0 |
-
 ### 2026-11-18 20:10:42 EST `2b7e4262ee` test(browser): wait for outcomes instead of fixed delays; run CI once per change
 
 - Commit: `2b7e4262ee9cd4b2ee85dd9934eae2125276568d`
@@ -301,18 +256,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   |---|---:|---:|
   | `.github/workflows/ci.yml` | 3 | 1 |
   | `security/browser_check.py` | 24 | 10 |
-
-### 2026-11-18 20:10:54 EST `2a428ce09d` chore(audit): record audit log through the browser-check fix
-
-- Commit: `2a428ce09d06478ee93267bf47b4a174b1d79da7`
-- Author: Scott Lingley; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +28 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 26 | 0 |
-  | `governance/audit/audit_log.jsonl` | 2 | 0 |
 
 ### 2026-11-18 20:10:54 EST `19abb193c3` ci: Bump actions/checkout from 5 to 7
 
@@ -416,18 +359,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `seedling.html` | 2 | 2 |
   | `src/lib.rs` | 0 | 762 |
 
-### 2026-11-22 20:46:11 EST `6ae7785ecf` chore(audit): record audit log through the library split
-
-- Commit: `6ae7785ecf6f6441cd5482f67cd247822bc2b7ee`
-- Author: Scott Lingley; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +130 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 122 | 0 |
-  | `governance/audit/audit_log.jsonl` | 8 | 0 |
-
 ### 2026-11-22 20:57:50 EST `21f1434036` feat: leaf links (handed out in growth order), persist, and rest
 
 - Commit: `21f14340369450125ced1c1d1d28371369dc10be`
@@ -448,18 +379,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `security/gate.py` | 8 | 2 |
   | `seedling.html` | 173 | 9 |
   | `web/template.html` | 171 | 7 |
-
-### 2026-11-22 20:58:02 EST `0ff868aad5` chore(audit): record audit log through leaf links
-
-- Commit: `0ff868aad59e9482e37c5fb8e8ccf539432bc3eb`
-- Author: Scott Lingley; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +37 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 35 | 0 |
-  | `governance/audit/audit_log.jsonl` | 2 | 0 |
 
 ### 2026-11-22 21:10:09 EST `b80bb9b798` feat(circuit): circuit-board birch tree, an optional growth style
 
@@ -487,18 +406,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `seedling.html` | 72 | 4 |
   | `web/template.html` | 70 | 2 |
 
-### 2026-11-22 21:10:22 EST `8b4ad9edba` chore(audit): record audit log through the circuit birch
-
-- Commit: `8b4ad9edba9e2cae77397aa6939a833a9af9a7f8`
-- Author: Scott Lingley; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +42 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 40 | 0 |
-  | `governance/audit/audit_log.jsonl` | 2 | 0 |
-
 ### 2026-11-29 17:54:12 EST `0072a8e565` test(e2e): cross-browser desktop and mobile end-user personas
 
 - Commit: `0072a8e565f04ed48382f8376c6c7875268c90af`
@@ -520,18 +427,6 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `tests/e2e/safari_real.py` | 198 | 0 |
   | `tools/e2e_report.py` | 65 | 0 |
 
-### 2026-11-29 17:54:13 EST `a4c8522c4c` chore(audit): record audit log through the cross-browser personas
-
-- Commit: `a4c8522c4c5bc4351e9f887e22abb153150c6f36`
-- Author: Scott Lingley; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +37 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 35 | 0 |
-  | `governance/audit/audit_log.jsonl` | 2 | 0 |
-
 ### 2026-11-29 18:07:43 EST `8d50323ce1` test(e2e): fix the four cross-browser failures from the first matrix run
 
 - Commit: `8d50323ce1ac02d9e0ee8bdec1594969a67569cd`
@@ -543,15 +438,3 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   |---|---:|---:|
   | `tests/e2e/personas.py` | 28 | 11 |
   | `tests/e2e/safari_real.py` | 54 | 13 |
-
-### 2026-11-29 18:07:49 EST `d1fbb27d73` chore(audit): record audit log through the cross-browser fixes
-
-- Commit: `d1fbb27d73fd790262c0037384011b5b6e09d4dd`
-- Author: Claude; co-author(s): Claude Opus 5.5
-- Security gate: not run (no gated paths changed)
-- Changes: 2 file(s), +28 / -0
-
-  | File | + | - |
-  |---|---:|---:|
-  | `governance/audit/AUDIT_LOG.md` | 26 | 0 |
-  | `governance/audit/audit_log.jsonl` | 2 | 0 |
