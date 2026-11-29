@@ -31,6 +31,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 25 | 2026-11-29 18:10:03 EST | `0c666086f9` | fix(audit): leave log-only commits out of the audit log | 3 | +26/-146 | not run (no gated paths changed) |
 | 26 | 2026-11-29 18:28:26 EST | `85f087ded7` | fix(web): keyboard links reachable with plain Tab in Safari | 5 | +23/-3 | 100.0/95 PASS (fast, tree 8c258e21a8) |
 | 27 | 2026-11-29 18:28:37 EST | `f66ccb43b1` | test(e2e): real Safari checks growth from draws when screenshots omit the canvas | 1 | +54/-10 | not run (no gated paths changed) |
+| 28 | 2026-11-29 18:43:55 EST | `136799dcfb` | test(e2e): settle on a leaf before clicking its link | 2 | +48/-11 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -480,3 +481,15 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | File | + | - |
   |---|---:|---:|
   | `tests/e2e/safari_real.py` | 54 | 10 |
+
+### 2026-11-29 18:43:55 EST `136799dcfb` test(e2e): settle on a leaf before clicking its link
+
+- Commit: `136799dcfb803c0ae5c21684cc7c414552277d03`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 2 file(s), +48 / -11
+
+  | File | + | - |
+  |---|---:|---:|
+  | `tests/e2e/personas.py` | 27 | 7 |
+  | `tests/e2e/safari_real.py` | 21 | 4 |
