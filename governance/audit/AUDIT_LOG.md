@@ -32,6 +32,8 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 26 | 2026-11-22 20:57:50 EST | `21f1434036` | feat: leaf links (handed out in growth order), persist, and rest | 11 | +881/-104 | 100.0/95 PASS (fast, tree 939f61b739) |
 | 27 | 2026-11-22 20:58:02 EST | `0ff868aad5` | chore(audit): record audit log through leaf links | 2 | +37/-0 | not run (no gated paths changed) |
 | 28 | 2026-11-22 21:10:09 EST | `b80bb9b798` | feat(circuit): circuit-board birch tree, an optional growth style | 16 | +1571/-32 | 100.0/95 PASS (fast, tree 73aec1e024) |
+| 29 | 2026-11-22 21:10:22 EST | `8b4ad9edba` | chore(audit): record audit log through the circuit birch | 2 | +42/-0 | not run (no gated paths changed) |
+| 30 | 2026-11-29 17:54:12 EST | `0072a8e565` | test(e2e): cross-browser desktop and mobile end-user personas | 11 | +1168/-1 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -481,3 +483,36 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `security/gate.py` | 8 | 1 |
   | `seedling.html` | 72 | 4 |
   | `web/template.html` | 70 | 2 |
+
+### 2026-11-22 21:10:22 EST `8b4ad9edba` chore(audit): record audit log through the circuit birch
+
+- Commit: `8b4ad9edba9e2cae77397aa6939a833a9af9a7f8`
+- Author: Scott Lingley; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 2 file(s), +42 / -0
+
+  | File | + | - |
+  |---|---:|---:|
+  | `governance/audit/AUDIT_LOG.md` | 40 | 0 |
+  | `governance/audit/audit_log.jsonl` | 2 | 0 |
+
+### 2026-11-29 17:54:12 EST `0072a8e565` test(e2e): cross-browser desktop and mobile end-user personas
+
+- Commit: `0072a8e565f04ed48382f8376c6c7875268c90af`
+- Author: Scott Lingley; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 11 file(s), +1168 / -1
+
+  | File | + | - |
+  |---|---:|---:|
+  | `.github/actions/setup/action.yml` | 3 | 1 |
+  | `.github/workflows/e2e.yml` | 182 | 0 |
+  | `CHANGELOG.md` | 7 | 0 |
+  | `tests/e2e/README.md` | 59 | 0 |
+  | `tests/e2e/personas.py` | 470 | 0 |
+  | `tests/e2e/requirements-safari.in` | 3 | 0 |
+  | `tests/e2e/requirements-safari.txt` | 73 | 0 |
+  | `tests/e2e/requirements.in` | 3 | 0 |
+  | `tests/e2e/requirements.txt` | 105 | 0 |
+  | `tests/e2e/safari_real.py` | 198 | 0 |
+  | `tools/e2e_report.py` | 65 | 0 |
