@@ -34,6 +34,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 28 | 2026-11-29 18:43:55 EST | `136799dcfb` | test(e2e): settle on a leaf before clicking its link | 2 | +48/-11 | not run (no gated paths changed) |
 | 29 | 2026-11-29 20:34:55 EST | `67b289665a` | ci(e2e): owner-only cross-browser reports in a private repository | 6 | +157/-15 | not run (no gated paths changed) |
 | 30 | 2026-11-29 20:36:31 EST | `f97f152b39` | fix(ci): quote the report label so YAML keeps the # | 1 | +2/-1 | not run (no gated paths changed) |
+| 31 | 2026-11-29 20:49:29 EST | `a41e681ab5` | test(e2e): one retry per use case, reported as flaky; Safari waits for the page | 5 | +47/-13 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -522,3 +523,18 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | File | + | - |
   |---|---:|---:|
   | `.github/workflows/e2e.yml` | 2 | 1 |
+
+### 2026-11-29 20:49:29 EST `a41e681ab5` test(e2e): one retry per use case, reported as flaky; Safari waits for the page
+
+- Commit: `a41e681ab53686ae61882838db2ca86bcb9a4164`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 5 file(s), +47 / -13
+
+  | File | + | - |
+  |---|---:|---:|
+  | `CHANGELOG.md` | 2 | 0 |
+  | `tests/e2e/README.md` | 4 | 0 |
+  | `tests/e2e/personas.py` | 15 | 7 |
+  | `tests/e2e/safari_real.py` | 17 | 6 |
+  | `tools/e2e_report.py` | 9 | 0 |
