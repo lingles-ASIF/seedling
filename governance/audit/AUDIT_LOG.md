@@ -32,6 +32,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 26 | 2026-11-29 18:28:26 EST | `85f087ded7` | fix(web): keyboard links reachable with plain Tab in Safari | 5 | +23/-3 | 100.0/95 PASS (fast, tree 8c258e21a8) |
 | 27 | 2026-11-29 18:28:37 EST | `f66ccb43b1` | test(e2e): real Safari checks growth from draws when screenshots omit the canvas | 1 | +54/-10 | not run (no gated paths changed) |
 | 28 | 2026-11-29 18:43:55 EST | `136799dcfb` | test(e2e): settle on a leaf before clicking its link | 2 | +48/-11 | not run (no gated paths changed) |
+| 29 | 2026-11-29 20:34:55 EST | `67b289665a` | ci(e2e): owner-only cross-browser reports in a private repository | 6 | +157/-15 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -493,3 +494,19 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   |---|---:|---:|
   | `tests/e2e/personas.py` | 27 | 7 |
   | `tests/e2e/safari_real.py` | 21 | 4 |
+
+### 2026-11-29 20:34:55 EST `67b289665a` ci(e2e): owner-only cross-browser reports in a private repository
+
+- Commit: `67b289665a45ddc393b646115a3f60298e864c2d`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 6 file(s), +157 / -15
+
+  | File | + | - |
+  |---|---:|---:|
+  | `.github/workflows/e2e.yml` | 22 | 7 |
+  | `CHANGELOG.md` | 6 | 0 |
+  | `governance/README.md` | 9 | 1 |
+  | `tests/e2e/README.md` | 8 | 0 |
+  | `tools/e2e_report.py` | 26 | 7 |
+  | `tools/file_report.py` | 86 | 0 |
