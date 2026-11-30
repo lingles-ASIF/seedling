@@ -34,6 +34,7 @@ def main():
     reports.sort(key=lambda r: (r.get("persona", ""), r.get("os", ""), r.get("target", "")))
 
     missing = max(0, a.expect - len(reports))
+    flaky_cases = [(r, c) for r in reports for c in r.get("results", []) if c.get("pass") and c.get("flaky")]
     failed_cases = [(r, c) for r in reports for c in r.get("results", []) if not c.get("pass")]
     total_cases = sum(r.get("total", 0) for r in reports)
     passed_cases = sum(r.get("passed", 0) for r in reports)
@@ -47,6 +48,8 @@ def main():
         pub = [MARKER, f"### Cross-browser personas: {verdict}", "", counts]
         if bad_targets:
             pub.append(f"{bad_targets} target(s) had failures.")
+        if flaky_cases:
+            pub.append(f"{len(flaky_cases)} use case(s) passed only on a retry.")
         pub += ["", "The full report is filed in the owner's private reports."]
         pathlib.Path(a.public_out).write_text("\n".join(pub) + "\n", encoding="utf-8")
 
@@ -67,6 +70,12 @@ def main():
     if failed_cases:
         lines += ["", "<details open><summary>Failures</summary>", ""]
         for r, c in failed_cases:
+            lines.append(f"- **{r.get('target')}** ({r.get('persona')}, {r.get('os')}) `{c.get('id')}` "
+                         f"{c.get('use_case')}: {c.get('detail')}")
+        lines += ["", "</details>"]
+    if flaky_cases:
+        lines += ["", "<details open><summary>Flaky: passed only on a retry</summary>", ""]
+        for r, c in flaky_cases:
             lines.append(f"- **{r.get('target')}** ({r.get('persona')}, {r.get('os')}) `{c.get('id')}` "
                          f"{c.get('use_case')}: {c.get('detail')}")
         lines += ["", "</details>"]

@@ -46,6 +46,10 @@ the owner's private repository `lingles-ASIF/seedling-reports`, under
 public comment: pass or fail and the counts. Setup: `governance/README.md`,
 manual step 10.
 
+Each use case gets one retry, for hiccups on shared CI machines. A use case
+that passes only on the retry still passes but is listed as **flaky** in the
+report, so a check that keeps wobbling stays visible.
+
 ## Run locally
 
 ```bash

@@ -14,6 +14,8 @@ from conventional commit messages.
 - Cross-browser reports are owner-only: the full report of every run is filed
   in the private repository `lingles-ASIF/seedling-reports`; pull requests get
   a short pass/fail comment. Run artifacts are kept 3 days instead of 14.
+- Cross-browser use cases get one retry; a pass on the retry is reported as
+  flaky.
 
 ### Fixed
 
