@@ -38,6 +38,14 @@ Tor Browser use Gecko (like Firefox); every iOS browser uses WebKit.
 Real Safari runs G1, G3, G5, L2, L2b, L5, S1 and S3 (Safari's Tab key skips
 links by default, so keyboard navigation is covered by the WebKit runs).
 
+## Reports
+
+Every run files its full report (each target and every failure in detail) in
+the owner's private repository `lingles-ASIF/seedling-reports`, under
+`cross-browser/` (`tools/file_report.py`). Pull requests get only a short
+public comment: pass or fail and the counts. Setup: `governance/README.md`,
+manual step 10.
+
 ## Run locally
 
 ```bash

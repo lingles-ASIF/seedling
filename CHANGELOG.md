@@ -9,6 +9,12 @@ from conventional commit messages.
 
 ## [Unreleased]
 
+### Changed
+
+- Cross-browser reports are owner-only: the full report of every run is filed
+  in the private repository `lingles-ASIF/seedling-reports`; pull requests get
+  a short pass/fail comment. Run artifacts are kept 3 days instead of 14.
+
 ### Fixed
 
 - Keyboard links now work with plain Tab in Safari too. Safari's Tab skips
