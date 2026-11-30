@@ -173,7 +173,8 @@ jobs:
       - name: File the full report (owner-only)
         env:
           REPORTS_TOKEN: ${{ secrets.SEEDLING_REPORTS_TOKEN }}
-          LABEL: ${{ github.event_name == 'pull_request' && format('pull request #{0} run {1}', github.event.pull_request.number, github.run_id) || format('{0} run {1}', github.ref_name, github.run_id) }}
+          # Quoted: in YAML an unquoted " #" would start a comment.
+          LABEL: "${{ github.event_name == 'pull_request' && format('pull request #{0} run {1}', github.event.pull_request.number, github.run_id) || format('{0} run {1}', github.ref_name, github.run_id) }}"
         run: python3 tools/file_report.py report.md --area cross-browser --verdict "${{ steps.combine.outputs.verdict }}" --label "$LABEL"
       - name: Post or update the PR comment
         if: github.event_name == 'pull_request'
