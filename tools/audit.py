@@ -62,6 +62,11 @@ def commits(rev_range: str | None = None) -> list[dict]:
                 add, dele, path = parts
                 files.append({"path": path, "added": None if add == "-" else int(add),
                               "deleted": None if dele == "-" else int(dele)})
+        # A commit that only records the audit log itself is bookkeeping, not a
+        # change: leaving it out lets the log settle instead of chasing itself.
+        logs = {sc.cfg("audit", "log_md"), sc.cfg("audit", "log_jsonl")}
+        if files and all(f["path"] in logs for f in files):
+            continue
         trailers = parse_trailers(body)
         coauthors = [strip_email(v) for k, v in trailers if k.lower() == "co-authored-by"]
         gate = next((v for k, v in trailers if k.lower() == sc.cfg("audit", "gate_trailer").lower()), None)
@@ -115,7 +120,8 @@ def rebuild(quiet=False):
          "Every commit in this repository, oldest first, regenerated deterministically from `git log` by "
          "`python3 tools/audit.py rebuild` (run automatically by the post-commit hook). Do not edit by hand. "
          f"Timestamps are commit times in {sc.cfg('project', 'timezone')}. Because a hook may not create "
-         "commits, this file is always complete up to the commit *before* the one that contains it.", "",
+         "commits, this file is always complete up to the commit *before* the one that contains it. "
+         "Commits that only update this log are left out.", "",
          "| # | When | Commit | Subject | Files | +/- | Security gate |", "|---:|---|---|---|---:|---|---|"]
     for i, c in enumerate(cs, 1):
         subj = c["subject"].replace("|", "\\|")

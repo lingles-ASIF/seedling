@@ -1,0 +1,182 @@
+# Cross-browser end-user personas, on every pull request and push to main.
+#
+# Two personas use the freshly built page the way real visitors do:
+#   desktop  mouse + keyboard in Chrome, Edge, Firefox, WebKit and real Safari,
+#            on Windows, macOS and Linux
+#   mobile   a finger on emulated phones and tablets (iPhone, iPad, Pixel,
+#            Galaxy) on the real browser engines behind them
+# covering grow & interact, links, layout & devices, speed & reliability
+# (tests/e2e/personas.py, tests/e2e/safari_real.py).
+#
+# "Cross-browser (all)" is the single check to require in the main ruleset:
+# it fails if any use case fails on any target, or any target produced no
+# results. GitHub-hosted runners are free for public repositories.
+name: Cross-browser
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browser: "false"
+      - name: Build seedling.html and demos from this commit
+        run: python3 build.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages
+          path: |
+            seedling.html
+            demos/
+          retention-days: 7
+
+  personas:
+    name: ${{ matrix.persona }} · ${{ matrix.label }} · ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ---- desktop persona: every engine and branded browser, every OS ----
+          - { id: d-linux-chromium, os: ubuntu-latest, persona: desktop, label: Chromium, browser: chromium }
+          - { id: d-linux-chrome, os: ubuntu-latest, persona: desktop, label: Chrome, browser: chromium, channel: chrome }
+          - { id: d-linux-edge, os: ubuntu-latest, persona: desktop, label: Edge, browser: chromium, channel: msedge }
+          - { id: d-linux-firefox, os: ubuntu-latest, persona: desktop, label: Firefox, browser: firefox }
+          - { id: d-linux-webkit, os: ubuntu-latest, persona: desktop, label: WebKit, browser: webkit }
+          - { id: d-windows-chrome, os: windows-latest, persona: desktop, label: Chrome, browser: chromium, channel: chrome }
+          - { id: d-windows-edge, os: windows-latest, persona: desktop, label: Edge, browser: chromium, channel: msedge }
+          - { id: d-windows-firefox, os: windows-latest, persona: desktop, label: Firefox, browser: firefox }
+          - { id: d-windows-webkit, os: windows-latest, persona: desktop, label: WebKit, browser: webkit }
+          - { id: d-macos-chrome, os: macos-latest, persona: desktop, label: Chrome, browser: chromium, channel: chrome }
+          - { id: d-macos-edge, os: macos-latest, persona: desktop, label: Edge, browser: chromium, channel: msedge }
+          - { id: d-macos-firefox, os: macos-latest, persona: desktop, label: Firefox, browser: firefox }
+          - { id: d-macos-webkit, os: macos-latest, persona: desktop, label: WebKit (Safari engine), browser: webkit }
+          # ---- mobile persona: emulated devices on their real engines ----
+          - { id: m-iphone-15, os: macos-latest, persona: mobile, label: iPhone 15, device: "iPhone 15", browser: webkit }
+          - { id: m-iphone-se, os: macos-latest, persona: mobile, label: iPhone SE, device: "iPhone SE", browser: webkit }
+          - { id: m-ipad-mini, os: macos-latest, persona: mobile, label: iPad Mini, device: "iPad Mini", browser: webkit }
+          - { id: m-pixel-7, os: ubuntu-latest, persona: mobile, label: Pixel 7, device: "Pixel 7", browser: chromium }
+          - { id: m-galaxy-s9, os: ubuntu-latest, persona: mobile, label: Galaxy S9+, device: "Galaxy S9+", browser: chromium }
+          - { id: m-galaxy-tab, os: ubuntu-latest, persona: mobile, label: Galaxy Tab S4, device: "Galaxy Tab S4", browser: chromium }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages
+          path: .
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned Playwright (checksums verified)
+        run: python -m pip install --require-hashes -r tests/e2e/requirements.txt
+      - name: Install the browser engine
+        if: ${{ !matrix.channel }}
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Install ${{ matrix.label }} if this machine lacks it
+        if: ${{ matrix.channel }}
+        run: python -m playwright install --with-deps ${{ matrix.channel }} || echo "already installed"
+      - name: Run the ${{ matrix.persona }} persona
+        run: |
+          mkdir -p results
+          args=(--persona "${{ matrix.persona }}" --browser "${{ matrix.browser }}" --out "results/${{ matrix.id }}.json")
+          [ -n "${{ matrix.channel }}" ] && args+=(--channel "${{ matrix.channel }}")
+          [ -n "${{ matrix.device }}" ] && args+=(--device "${{ matrix.device }}")
+          python tests/e2e/personas.py "${args[@]}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.id }}
+          path: results/
+          retention-days: 14
+
+  safari:
+    name: desktop · Safari (real) · macos-latest
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages
+          path: .
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned Selenium (checksums verified)
+        run: python -m pip install --require-hashes -r tests/e2e/requirements-safari.txt
+      - name: Allow automation of Safari
+        run: sudo safaridriver --enable
+      - name: Run the desktop persona in Safari
+        run: |
+          mkdir -p results
+          python tests/e2e/safari_real.py --out results/d-macos-safari-real.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-d-macos-safari-real
+          path: results/
+          retention-days: 14
+
+  report:
+    name: Cross-browser (all)
+    needs: [personas, safari]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: results
+      - name: Combine results
+        id: combine
+        run: |
+          # 19 persona targets + 1 real Safari = 20 result files expected.
+          set +e
+          python3 tools/e2e_report.py results --expect 20 --out report.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post or update the PR comment
+        if: github.event_name == 'pull_request'
+        continue-on-error: true # pull requests from forks get a read-only token
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('report.md', 'utf8');
+            const marker = '<!-- seedling-cross-browser -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find(c => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      - name: Fail if any target failed
+        if: steps.combine.outputs.status != '0'
+        run: |
+          echo "::error::Cross-browser personas failed; see the job summary or the PR comment."
+          exit 1
