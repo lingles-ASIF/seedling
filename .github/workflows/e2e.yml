@@ -11,6 +11,11 @@
 # "Cross-browser (all)" is the single check to require in the main ruleset:
 # it fails if any use case fails on any target, or any target produced no
 # results. GitHub-hosted runners are free for public repositories.
+#
+# Reports: the full report (every target, every failure in detail) is filed
+# in the owner's private repository lingles-ASIF/seedling-reports
+# (tools/file_report.py, secret SEEDLING_REPORTS_TOKEN). Pull requests get only
+# a short public pass/fail comment.
 name: Cross-browser
 
 on:
@@ -107,7 +112,7 @@ jobs:
         with:
           name: results-${{ matrix.id }}
           path: results/
-          retention-days: 14
+          retention-days: 3 # public on a public repo; the lasting record is the private report
 
   safari:
     name: desktop · Safari (real) · macos-latest
@@ -136,7 +141,7 @@ jobs:
         with:
           name: results-d-macos-safari-real
           path: results/
-          retention-days: 14
+          retention-days: 3 # public on a public repo; the lasting record is the private report
 
   report:
     name: Cross-browser (all)
@@ -157,9 +162,20 @@ jobs:
         run: |
           # 19 persona targets + 1 real Safari = 20 result files expected.
           set +e
-          python3 tools/e2e_report.py results --expect 20 --out report.md
-          echo "status=$?" >> "$GITHUB_OUTPUT"
-          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/e2e_report.py results --expect 20 --out report.md --public-out summary.md
+          s=$?
+          echo "status=$s" >> "$GITHUB_OUTPUT"
+          if [ "$s" = 0 ]; then echo "verdict=PASS" >> "$GITHUB_OUTPUT"; else echo "verdict=FAIL" >> "$GITHUB_OUTPUT"; fi
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - name: File the full report (owner-only)
+        env:
+          REPORTS_TOKEN: ${{ secrets.SEEDLING_REPORTS_TOKEN }}
+          # Quoted: in YAML an unquoted " #" would start a comment.
+          LABEL: "${{ github.event_name == 'pull_request' && format('pull request #{0} run {1}', github.event.pull_request.number, github.run_id) || format('{0} run {1}', github.ref_name, github.run_id) }}"
+        run: python3 tools/file_report.py report.md --area cross-browser --verdict "${{ steps.combine.outputs.verdict }}" --label "$LABEL"
       - name: Post or update the PR comment
         if: github.event_name == 'pull_request'
         continue-on-error: true # pull requests from forks get a read-only token
@@ -167,7 +183,7 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const body = fs.readFileSync('report.md', 'utf8');
+            const body = fs.readFileSync('summary.md', 'utf8');
             const marker = '<!-- seedling-cross-browser -->';
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
@@ -178,5 +194,5 @@ jobs:
       - name: Fail if any target failed
         if: steps.combine.outputs.status != '0'
         run: |
-          echo "::error::Cross-browser personas failed; see the job summary or the PR comment."
+          echo "::error::Cross-browser personas failed; the full report is in the owner's private reports."
           exit 1

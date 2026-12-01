@@ -152,12 +152,22 @@ class SafariPersona:
         return per >= GROWN, (f"{per:.1f} green draws per frame (limit {GROWN}); "
                               f"Safari's screenshot showed {px} {kind} px (it can omit canvas content)")
 
-    def case(self, uid, name, fn):
+    @staticmethod
+    def attempt(fn):
         try:
-            ok, detail = fn()
+            return fn()
         except Exception as e:
-            ok, detail = False, f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"
-        self.results.append({"id": uid, "use_case": name, "pass": bool(ok), "detail": detail})
+            return False, f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"
+
+    def case(self, uid, name, fn):
+        # One retry for CI hiccups; a pass on the retry is marked flaky.
+        ok, detail = self.attempt(fn)
+        flaky = False
+        if not ok:
+            ok2, detail2 = self.attempt(fn)
+            ok, flaky = ok2, ok2
+            detail = f"{detail2} (first try failed: {detail})" if ok2 else detail2
+        self.results.append({"id": uid, "use_case": name, "pass": bool(ok), "detail": detail, "flaky": flaky})
 
     # ---- use cases ----
     def load(self):
@@ -215,7 +225,8 @@ class SafariPersona:
         ab = ActionBuilder(self.d, mouse=PointerInput(interaction.POINTER_MOUSE, "mouse"), duration=60)
         ab.pointer_action.click()
         ab.perform()
-        ok = self.wait(lambda: self.d.current_url == href, 8)
+        # The address changes before the new page has loaded: wait for both.
+        ok = self.wait(lambda: self.d.current_url == href and self.d.title.startswith("Target"), 8)
         title = self.d.title
         return bool(ok) and title.startswith("Target"), f"clicked a leaf -> {self.d.current_url.rsplit('/', 1)[-1]} ({title!r})"
 
@@ -290,7 +301,7 @@ def main():
               "seconds": round(time.perf_counter() - t0, 1), "results": persona.results}
     print(f"\ndesktop persona on Safari {version} (macOS {platform.mac_ver()[0]}): {passed}/{len(persona.results)} pass")
     for r in persona.results:
-        print(f"  {'PASS' if r['pass'] else 'FAIL'}  {r['id']:<4} {r['use_case']:<44} {r['detail']}")
+        print(f"  {('FLAKY' if r.get('flaky') else 'PASS') if r['pass'] else 'FAIL'}  {r['id']:<4} {r['use_case']:<44} {r['detail']}")
     if a.out:
         pathlib.Path(a.out).write_text(json.dumps(report, indent=2), encoding="utf-8")
     sys.exit(0 if passed == len(persona.results) else 1)

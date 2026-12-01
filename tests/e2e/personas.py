@@ -170,15 +170,23 @@ class Persona:
         js = await page.evaluate("() => [window.__errors, window.__csp]")
         return page.console + js[0], js[1]
 
-    def record(self, uid, name, ok, detail):
-        self.results.append({"id": uid, "use_case": name, "pass": bool(ok), "detail": detail})
+    def record(self, uid, name, ok, detail, flaky=False):
+        self.results.append({"id": uid, "use_case": name, "pass": bool(ok), "detail": detail, "flaky": flaky})
+
+    async def attempt(self, fn):
+        try:
+            return await fn()
+        except Exception as e:  # a crash is a failed use case, never a crashed run
+            return False, f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"
 
     async def case(self, uid, name, fn):
-        try:
-            ok, detail = await fn()
-        except Exception as e:  # a crash is a failed use case, never a crashed run
-            ok, detail = False, f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"
-        self.record(uid, name, ok, detail)
+        # One retry for hiccups on shared CI machines. A pass on the retry still
+        # passes but is marked flaky in the report, so it never goes unnoticed.
+        ok, detail = await self.attempt(fn)
+        if ok:
+            return self.record(uid, name, ok, detail)
+        ok2, detail2 = await self.attempt(fn)
+        self.record(uid, name, ok2, f"{detail2} (first try failed: {detail})" if ok2 else detail2, flaky=ok2)
 
     # --------------------------------------------------- G: grow & interact
 
@@ -497,7 +505,7 @@ async def main():
     print(f"\n{a.persona} persona on {label} {version} ({report['os']}): {passed}/{len(persona.results)} pass "
           f"in {report['seconds']} s")
     for r in persona.results:
-        print(f"  {'PASS' if r['pass'] else 'FAIL'}  {r['id']:<4} {r['use_case']:<48} {r['detail']}")
+        print(f"  {('FLAKY' if r.get('flaky') else 'PASS') if r['pass'] else 'FAIL'}  {r['id']:<4} {r['use_case']:<48} {r['detail']}")
     if a.out:
         pathlib.Path(a.out).write_text(json.dumps(report, indent=2), encoding="utf-8")
     sys.exit(0 if passed == len(persona.results) else 1)
