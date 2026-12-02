@@ -35,6 +35,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 29 | 2026-11-29 20:34:55 EST | `67b289665a` | ci(e2e): owner-only cross-browser reports in a private repository | 6 | +157/-15 | not run (no gated paths changed) |
 | 30 | 2026-11-29 20:36:31 EST | `f97f152b39` | fix(ci): quote the report label so YAML keeps the # | 1 | +2/-1 | not run (no gated paths changed) |
 | 31 | 2026-11-29 20:49:29 EST | `a41e681ab5` | test(e2e): one retry per use case, reported as flaky; Safari waits for the page | 5 | +47/-13 | not run (no gated paths changed) |
+| 32 | 2026-12-01 20:20:34 EST | `493c61ac99` | ci(e2e): share macOS machines between targets | 4 | +111/-33 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -538,3 +539,17 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `tests/e2e/personas.py` | 15 | 7 |
   | `tests/e2e/safari_real.py` | 17 | 6 |
   | `tools/e2e_report.py` | 9 | 0 |
+
+### 2026-12-01 20:20:34 EST `493c61ac99` ci(e2e): share macOS machines between targets
+
+- Commit: `493c61ac99ee3c76f64f6c054693d542206c2c0e`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 4 file(s), +111 / -33
+
+  | File | + | - |
+  |---|---:|---:|
+  | `.github/workflows/e2e.yml` | 41 | 33 |
+  | `CHANGELOG.md` | 3 | 0 |
+  | `tests/e2e/README.md` | 6 | 0 |
+  | `tests/e2e/run_targets.py` | 61 | 0 |
