@@ -36,6 +36,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 30 | 2026-11-29 20:36:31 EST | `f97f152b39` | fix(ci): quote the report label so YAML keeps the # | 1 | +2/-1 | not run (no gated paths changed) |
 | 31 | 2026-11-29 20:49:29 EST | `a41e681ab5` | test(e2e): one retry per use case, reported as flaky; Safari waits for the page | 5 | +47/-13 | not run (no gated paths changed) |
 | 32 | 2026-12-01 20:20:34 EST | `493c61ac99` | ci(e2e): share macOS machines between targets | 4 | +111/-33 | not run (no gated paths changed) |
+| 33 | 2026-12-01 20:50:47 EST | `851e848157` | test(e2e): retry in a fresh browser; record page health when nothing grows | 2 | +34/-8 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -553,3 +554,15 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `CHANGELOG.md` | 3 | 0 |
   | `tests/e2e/README.md` | 6 | 0 |
   | `tests/e2e/run_targets.py` | 61 | 0 |
+
+### 2026-12-01 20:50:47 EST `851e848157` test(e2e): retry in a fresh browser; record page health when nothing grows
+
+- Commit: `851e848157c04be3c305ed29bf9303cd9b007e94`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 2 file(s), +34 / -8
+
+  | File | + | - |
+  |---|---:|---:|
+  | `tests/e2e/README.md` | 5 | 3 |
+  | `tests/e2e/personas.py` | 29 | 5 |
