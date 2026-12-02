@@ -52,9 +52,11 @@ another on one, the three Apple devices on a second, and real Safari has its
 own. Linux and Windows targets each get their own machine.
 `tests/e2e/run_targets.py` runs a machine's list of targets in turn.
 
-Each use case gets one retry, for hiccups on shared CI machines. A use case
-that passes only on the retry still passes but is listed as **flaky** in the
-report, so a check that keeps wobbling stays visible.
+Each use case gets one retry, in a fresh browser, for hiccups on shared CI
+machines. A use case that passes only on the retry still passes but is listed
+as **flaky** in the report, so a check that keeps wobbling stays visible. If
+the retry fails too, the browser wasn't the cause. When nothing grows, the
+report adds the page's health: frames per second, canvas size, visibility.
 
 ## Run locally
 
