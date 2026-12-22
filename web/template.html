@@ -12,7 +12,7 @@
   #hint {
     position: fixed; left: 0; right: 0; top: 8vh; text-align: center;
     font: 300 15px/1.4 Georgia, "Iowan Old Style", serif; letter-spacing: .06em;
-    color: #8a7d6b; transition: opacity 1.2s ease; pointer-events: none; user-select: none;
+    color: #6f6455; transition: opacity 1.2s ease; pointer-events: none; user-select: none;
   }
   #err { position: fixed; inset: 0; display: none; place-items: center; font: 15px system-ui; color: #7a3b2e; padding: 24px; text-align: center; }
 
@@ -21,16 +21,20 @@
   .leaf-link {
     position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
     pointer-events: auto; cursor: pointer; outline: none;
+    touch-action: none; /* a drag that starts on a leaf keeps growing the plant (#2) */
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   }
   .leaf-link[hidden] { display: none; }
-  .leaf-link:hover { box-shadow: 0 0 0 2px rgba(214, 170, 96, 0.7); }
+  .leaf-link:hover, .leaf-link.armed { box-shadow: 0 0 0 2px #8a5f12, 0 0 0 3.5px #f4f1ea; }
   .leaf-link span {
-    position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -4px);
+    position: absolute; left: 50%; bottom: 100%; transform: translate(calc(-50% + var(--dx, 0px)), -4px);
     white-space: nowrap; padding: 3px 9px; border-radius: 999px;
     font: 13px/1.3 Georgia, "Iowan Old Style", serif; color: #f4f1ea; background: rgba(74, 60, 46, 0.92);
     opacity: 0; transition: opacity .15s ease; pointer-events: none;
   }
-  .leaf-link:hover span { opacity: 1; }
+  .leaf-link:hover span, .leaf-link.armed span { opacity: 1; }
+  /* Labels near the top edge open below the leaf instead (#3). */
+  .leaf-link.below span { bottom: auto; top: 100%; transform: translate(calc(-50% + var(--dx, 0px)), 4px); }
 
   /* The same links as a plain list, for keyboard and screen-reader visitors:
      hidden until something in it receives keyboard focus. */
@@ -40,10 +44,17 @@
     font: 15px/1.5 Georgia, "Iowan Old Style", serif;
     clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap;
   }
-  .link-list:focus-within { clip-path: none; width: auto; height: auto; overflow: visible; }
+  /* Shown: never taller or wider than the window, scrolling instead, so
+     every focused link can be seen (#1). */
+  .link-list:focus-within {
+    clip-path: none; width: auto; height: auto; overflow: auto; white-space: normal;
+    max-height: calc(100vh - 24px); max-width: calc(100vw - 24px); box-sizing: border-box;
+    overscroll-behavior: contain;
+  }
+  .link-list li { overflow-wrap: anywhere; }
   .link-list ul { margin: 0; padding: 0 0 0 18px; }
   .link-list a { color: #4a3c2e; }
-  .link-list a:focus-visible { outline: 2px solid #d6aa60; outline-offset: 2px; }
+  .link-list a:focus-visible { outline: 2px solid #8a5f12; outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -54,7 +65,9 @@
            first link, and so on. If a linked branch withers, its link moves to
            the next leaf that grows. Allowed addresses: https:, http:, mailto:
            and relative paths (like "about.html" or "/contact"). Anything else,
-           such as javascript:, is ignored for safety. Labels are shown on hover.
+           such as javascript:, is ignored for safety. Labels are shown on hover;
+           on touch screens the first tap shows the label and a second
+           tap on the same leaf opens the link.
   persist  true  = the grown plant stays when the pointer leaves (visitors can
                    come back and click). Returning the pointer to the seed
                    still resets it.
@@ -109,6 +122,8 @@ const WASM_BASE64 = "__WASM_BASE64__";
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
   const hint = document.getElementById('hint');
+  // Phones and tablets have no pointer to move (#6).
+  if (window.matchMedia && matchMedia('(hover: none)').matches) hint.textContent = 'touch and drag to wake the seed';
 
   let wasm;
   try {
@@ -172,7 +187,9 @@ const WASM_BASE64 = "__WASM_BASE64__";
 
   // ---- links: hit areas over leaves, and the same links as a keyboard list ----
   const overlay = document.getElementById('leaf-links');
-  let hoverLink = null; // the link element under the pointer: the plant rests
+  let hoverLink = null; // the link element under a mouse or pen: the plant rests
+  let armed = null;     // touch: the leaf whose label is showing; a second tap opens it
+  const disarm = () => { if (armed) { armed.classList.remove('armed'); armed = null; } };
   const makeLink = (l, cls) => {
     const a = document.createElement('a');
     a.href = l.href;
@@ -187,8 +204,24 @@ const WASM_BASE64 = "__WASM_BASE64__";
     tip.textContent = l.label;
     a.append(tip);
     a.hidden = true;
-    a.addEventListener('pointerenter', () => { hoverLink = a; });
+    // A finger on a leaf is drawing, not hovering: only a mouse or pen
+    // holds the plant still (#2).
+    a.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') { hoverLink = a; fitLabel(a); } });
     a.addEventListener('pointerleave', () => { if (hoverLink === a) hoverLink = null; });
+    // Touch screens can't hover, so the first tap shows where a leaf goes and
+    // only a second tap on the same leaf follows the link (#8).
+    let downAt = null;
+    a.addEventListener('pointerdown', e => {
+      downAt = e.pointerType === 'touch' && e.isPrimary ? [e.clientX, e.clientY] : null;
+    });
+    a.addEventListener('click', e => {
+      if (!downAt) return; // mouse, pen or keyboard: follow the link
+      const [x0, y0] = downAt; downAt = null;
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) { e.preventDefault(); return; } // that was a drag
+      if (armed === a) { disarm(); return; } // second tap: follow the link
+      e.preventDefault();
+      disarm(); armed = a; a.classList.add('armed'); fitLabel(a);
+    });
     overlay.append(a);
     return a;
   });
@@ -205,17 +238,37 @@ const WASM_BASE64 = "__WASM_BASE64__";
     }
     nav.hidden = false;
   }
+  // Keep a label inside the window: shift it sideways, or open it below the
+  // leaf when there is no room above (#3).
+  function fitLabel(a) {
+    const tip = a.firstChild;
+    a.classList.remove('below'); tip.style.setProperty('--dx', '0px');
+    const r = tip.getBoundingClientRect(), pad = 6;
+    let dx = 0;
+    if (r.width > W - 2 * pad) dx = pad - r.left; // wider than the window: start at its left edge
+    else if (r.left < pad) dx = pad - r.left;
+    else if (r.right > W - pad) dx = W - pad - r.right;
+    tip.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+    if (r.top < pad) a.classList.add('below');
+  }
   const shown = new Set();
   function placeLink(link, cx, cy) {
     const a = leafLinks[link];
     if (!a) return;
+    // Belt and braces for #4: the 30 px hit area always lies inside the window.
+    cx = Math.min(Math.max(cx, 15), Math.max(15, W - 15));
+    cy = Math.min(Math.max(cy, 15), Math.max(15, H - 15));
     a.style.transform = `translate(${(cx - 15).toFixed(1)}px, ${(cy - 15).toFixed(1)}px)`;
     a.hidden = false;
     shown.add(link);
   }
   function hideUnplacedLinks() {
     leafLinks.forEach((a, k) => {
-      if (!shown.has(k) && !a.hidden) { a.hidden = true; if (hoverLink === a) hoverLink = null; }
+      if (!shown.has(k) && !a.hidden) {
+        a.hidden = true;
+        if (hoverLink === a) hoverLink = null;
+        if (armed === a) disarm();
+      }
     });
     shown.clear();
   }
@@ -225,7 +278,9 @@ const WASM_BASE64 = "__WASM_BASE64__";
   const BARK = [96, 76, 58], STEM = [88, 126, 64], TWIG = [98, 138, 72];
   const LEAF = [104, 150, 74], RIB = [170, 198, 140];
   const PETAL = [236, 146, 150], BUD = [112, 150, 82], HEART = [244, 196, 92];
-  const LINK_MARK = [214, 170, 96];
+  // Link rings: a dark gold ring on a paper-coloured one, so the mark keeps
+  // 3:1 contrast on paper and on leaves alike (#9). Never fogged.
+  const LINK_MARK = '#8a5f12', LINK_HALO = '#f4f1ea';
   const TRUNK_TRACE = [46, 92, 80], BRANCH_TRACE = [58, 112, 96]; // circuit-board green
   const BIRCH = [122, 166, 72], BIRCH_VEIN = [176, 204, 128];
   const LINK_ALPHA = 0.7; // linked shapes never fade below this, so they stay findable
@@ -250,11 +305,21 @@ const WASM_BASE64 = "__WASM_BASE64__";
 
   // ---- input ----
   let mx = -1e4, my = -1e4, active = false, lastMove = 0;
-  const onMove = e => { mx = e.clientX; my = e.clientY; active = true; lastMove = performance.now(); };
+  // Only the primary pointer (the first finger down) drives the plant; extra
+  // fingers, such as a thumb resting on the edge, are ignored (#5).
+  const onMove = e => {
+    if (!e.isPrimary) return;
+    mx = e.clientX; my = e.clientY; active = true; lastMove = performance.now();
+  };
   window.addEventListener('pointermove', onMove);
-  window.addEventListener('pointerdown', onMove);
-  document.documentElement.addEventListener('pointerleave', () => { active = false; });
-  window.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') active = false; });
+  window.addEventListener('pointerdown', e => {
+    if (e.isPrimary && armed && !armed.contains(e.target)) disarm();
+    onMove(e);
+  });
+  document.documentElement.addEventListener('pointerleave', e => { if (e.isPrimary) active = false; });
+  const lift = e => { if (e.isPrimary && e.pointerType !== 'mouse') active = false; };
+  window.addEventListener('pointerup', lift);
+  window.addEventListener('pointercancel', lift);
   window.addEventListener('blur', () => { active = false; });
 
   // ---- shape painters ----
@@ -296,10 +361,11 @@ const WASM_BASE64 = "__WASM_BASE64__";
     return base + n * 4;
   }
 
-  function linkMark(r, a) {
-    // A small gold ring marks a leaf or flower that is a link.
+  function linkMark(r) {
+    // A small two-tone gold ring marks a leaf or flower that is a link.
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.strokeStyle = fogged(LINK_MARK, a); ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = LINK_HALO; ctx.lineWidth = 3.6; ctx.stroke();
+    ctx.strokeStyle = LINK_MARK; ctx.lineWidth = 2; ctx.stroke();
   }
 
   function birchLeaf(x, y, dx, dy, s, a, link) {
@@ -327,7 +393,7 @@ const WASM_BASE64 = "__WASM_BASE64__";
       ctx.moveTo(L * t, 0); ctx.lineTo(L * (t + 0.14), half(t + 0.14) * 0.75);
     }
     ctx.stroke();
-    if (link >= 0) { ctx.translate(L * 0.45, 0); linkMark(Math.max(5, s * 0.75), a); }
+    if (link >= 0) { ctx.translate(L * 0.45, 0); linkMark(Math.max(5, s * 0.75)); }
     ctx.restore();
   }
 
@@ -344,7 +410,7 @@ const WASM_BASE64 = "__WASM_BASE64__";
     ctx.fillStyle = fogged(LEAF, a); ctx.fill();
     ctx.beginPath(); ctx.moveTo(s * 0.1, 0); ctx.quadraticCurveTo(s * 0.8, -s * 0.04, s * 1.35, 0);
     ctx.strokeStyle = fogged(RIB, a); ctx.lineWidth = Math.max(0.5, s * 0.06); ctx.stroke();
-    if (link >= 0) { ctx.translate(s * 0.8, 0); linkMark(Math.max(4, s * 0.55), a); }
+    if (link >= 0) { ctx.translate(s * 0.8, 0); linkMark(Math.max(4, s * 0.55)); }
     ctx.restore();
   }
 
@@ -369,7 +435,7 @@ const WASM_BASE64 = "__WASM_BASE64__";
       ctx.beginPath(); ctx.arc(0, 0, s * 0.2 * open, 0, Math.PI * 2);
       ctx.fillStyle = fogged(HEART, a); ctx.fill();
     }
-    if (link >= 0) linkMark(Math.max(5, s * 0.9), a);
+    if (link >= 0) linkMark(Math.max(5, s * 0.9));
     ctx.restore();
   }
 
@@ -420,12 +486,12 @@ const WASM_BASE64 = "__WASM_BASE64__";
     const buf = new Float32Array(wasm.memory.buffer, wasm.out_ptr(), len);
 
     ctx.fillStyle = `rgb(${BG})`; ctx.fillRect(0, 0, W, H);
-    let seed = null;
+    let seed = null, grown = false;
     let i = 0;
     while (i < len) {
       const cmd = buf[i++];
       if (cmd === 0) break;
-      else if (cmd === 1) { const kind = buf[i++]; i = stroke(buf, i, kind); }
+      else if (cmd === 1) { grown = true; const kind = buf[i++]; i = stroke(buf, i, kind); }
       else if (cmd === 2) { leaf(buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4], buf[i + 5], buf[i + 6], buf[i + 7]); i += 8; }
       else if (cmd === 3) { flower(buf[i], buf[i + 1], buf[i + 2], buf[i + 3], buf[i + 4], buf[i + 5], buf[i + 6], buf[i + 7]); i += 8; }
       else if (cmd === 4) { seed = [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]; i += 4; }
@@ -434,7 +500,8 @@ const WASM_BASE64 = "__WASM_BASE64__";
     soilAndCrust(seed);
     hideUnplacedLinks();
 
-    hint.style.opacity = active ? 0 : 1;
+    // Hidden while drawing, and over a grown plant: the seed is already awake (#6).
+    hint.style.opacity = active || grown ? 0 : 1;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
