@@ -78,6 +78,9 @@ const SEG: f32 = 6.0; // distance between stored stem samples, px
 const STEER_GAIN: f32 = 3.4;
 const RETRACE_GRAB: f32 = 16.0; // px: pointer this close to recent stem = retrace
 const SEED_ZONE: f32 = 36.0; // px: pointer this close to the seed = bury it
+const TIP_EDGE: f32 = 16.0; // px: closest the vine's tip comes to the top and side edges
+const TWIG_EDGE: f32 = 34.0; // px: within this of an edge, twigs bend back into the window
+const TWIG_PULL: f32 = 0.35; // how firmly they bend (smallest inward share of their heading)
 
 // Input limits. Anything outside is clamped, so no arithmetic below can
 // overflow to Infinity (e.g. squaring 3.4e38) and turn into NaN.
@@ -951,13 +954,17 @@ impl Plant {
         self.hy = hy;
 
         let speed = clamp(d * 2.2, self.config().grow_min, self.config().grow_max);
-        self.tipx = clamp(self.tipx + hx * speed * dt, 4.0, self.w - 4.0);
+        // Keep the tip (and the bloom it opens into) a little inside the
+        // window, so nothing it grows ends up where it can't be seen or tapped.
+        let edge = if TIP_EDGE < self.w * 0.5 { TIP_EDGE } else { self.w * 0.5 };
+        self.tipx = clamp(self.tipx + hx * speed * dt, edge, self.w - edge);
         self.tipy += hy * speed * dt;
         if !below && self.tipy > self.ground - 3.0 {
             self.tipy = self.ground - 3.0; // once out of the soil, stay out
         }
-        if self.tipy < 4.0 {
-            self.tipy = 4.0;
+        let top = if TIP_EDGE < self.ground * 0.5 { TIP_EDGE } else { self.ground * 0.5 };
+        if self.tipy < top {
+            self.tipy = top;
         }
 
         // Record a sample every SEG px; sprout twigs along the way.
@@ -1053,8 +1060,7 @@ impl Plant {
         renderer.stroke_point(StrokePoint { x: x + self.sway(x, y), y, width: w0, alpha });
         for s in 1..=steps {
             let (rx, ry) = rotate(hx, hy, tw.curl * seg);
-            hx = rx;
-            hy = ry;
+            (hx, hy) = self.away_from_edges(x, y, rx, ry);
             x += hx * seg;
             y += hy * seg;
             renderer.stroke_point(StrokePoint {
@@ -1065,6 +1071,22 @@ impl Plant {
             });
         }
         [x + self.sway(x, y), y, hx, hy]
+    }
+
+    /// A twig heading (`hx`, `hy`) at (`x`, `y`), bent back into the window
+    /// when the twig is near the top or a side edge. Its leaf or flower (and
+    /// any link on it) then always ends up inside the window.
+    fn away_from_edges(&self, x: f32, y: f32, hx: f32, hy: f32) -> (f32, f32) {
+        let (mut hx, mut hy) = (hx, hy);
+        if y < TWIG_EDGE && hy < TWIG_PULL {
+            hy = TWIG_PULL;
+        }
+        if x < TWIG_EDGE && hx < TWIG_PULL {
+            hx = TWIG_PULL;
+        } else if x > self.w - TWIG_EDGE && hx > -TWIG_PULL {
+            hx = -TWIG_PULL;
+        }
+        norm(hx, hy, 0.0, 1.0)
     }
 }
 
