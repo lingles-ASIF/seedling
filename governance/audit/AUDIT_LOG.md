@@ -7,6 +7,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 1 | 2026-11-30 19:25:56 EST | `13a6de6db8` | Merge pull request #16 from lingles-ASIF/feat/private-reports | 73 | +9731/-0 | no gate record |
 | 2 | 2026-12-22 15:36:33 EST | `fa0e19dc87` | fix(engine): short circuit trunks grow branches; links stay inside the window | 3 | +169/-8 | 100.0/95 PASS (fast, tree e51f70b96b) |
 | 3 | 2026-12-22 15:37:05 EST | `294cb78521` | fix(web): touch, label, link list, hint and contrast fixes from the tester | 5 | +298/-79 | 100.0/95 PASS (fast, tree 1946514b34) |
+| 4 | 2026-12-22 20:06:35 EST | `eff90b15c7` | fix(web): leaving the window lets the plant go for every pointer but an extra finger | 3 | +20/-5 | 100.0/95 PASS (fast, tree 61a6950a4d) |
 
 ## Entries
 
@@ -120,3 +121,16 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   | `seedling.html` | 93 | 26 |
   | `tests/e2e/personas.py` | 16 | 1 |
   | `web/template.html` | 91 | 24 |
+
+### 2026-12-22 20:06:35 EST `eff90b15c7` fix(web): leaving the window lets the plant go for every pointer but an extra finger
+
+- Commit: `eff90b15c704b171c7533e8eca7c1179214dd1e9`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: 100.0/95 PASS (fast, tree 61a6950a4d)
+- Changes: 3 file(s), +20 / -5
+
+  | File | + | - |
+  |---|---:|---:|
+  | `demos/circuit-birch.html` | 7 | 2 |
+  | `seedling.html` | 7 | 2 |
+  | `web/template.html` | 6 | 1 |
