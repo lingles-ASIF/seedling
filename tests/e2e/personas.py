@@ -74,6 +74,7 @@ UNDER = """([x, y]) => { const e = document.elementFromPoint(x, y); const a = e 
 class Persona:
     def __init__(self, browser, persona, context_args, tmp):
         self.browser, self.persona, self.ctx_args, self.tmp = browser, persona, context_args, tmp
+        self.relaunch = None  # set by main(): starts a fresh browser for retries
         self.results = []
         self.mobile = persona == "mobile"
         # Local pages the links lead to, so navigation is tested offline.
@@ -185,8 +186,27 @@ class Persona:
         ok, detail = await self.attempt(fn)
         if ok:
             return self.record(uid, name, ok, detail)
+        # Retry in a fresh browser: if the retry passes, the browser had gone bad
+        # during the long run; if it fails again, the problem is the page.
+        fresh = ""
+        if self.relaunch:
+            try:
+                await self.browser.close()
+            except Exception:
+                pass
+            self.browser, fresh = await self.relaunch(), " in a fresh browser"
         ok2, detail2 = await self.attempt(fn)
-        self.record(uid, name, ok2, f"{detail2} (first try failed: {detail})" if ok2 else detail2, flaky=ok2)
+        self.record(uid, name, ok2, f"{detail2} (first try failed: {detail}; passed on retry{fresh})" if ok2
+                    else f"{detail2} (also failed on retry{fresh}; first try: {detail})", flaky=ok2)
+
+    async def vitals(self, page):
+        """A short health line for when nothing grew: is the page still animating?"""
+        v = await page.evaluate("""() => new Promise(done => { let n = 0; const t0 = performance.now();
+            (function f() { n++; if (performance.now() - t0 < 500) requestAnimationFrame(f); else {
+                const c = document.getElementById('c');
+                done({ fps: Math.round(n * 2), w: c ? c.width : 0, h: c ? c.height : 0,
+                       vis: document.visibilityState, errs: (window.__errors || []).length }); } })(); })""")
+        return f"page: {v['fps']} frames/s, canvas {v['w']}x{v['h']}, {v['vis']}, {v['errs']} errors"
 
     # --------------------------------------------------- G: grow & interact
 
@@ -423,8 +443,9 @@ class Persona:
         page = await self.open(self.vine_links, offline=True)
         await self.grow(page)
         n, _ = await self.wait_count(page, "green", lambda v: v > 500, 10000)
+        why = "" if n > 500 else "; " + await self.vitals(page)
         await page.context.close()
-        return n > 500, f"works with the network switched off ({n} green px)"
+        return n > 500, f"works with the network switched off ({n} green px{why})"
 
     async def s5_stamina(self):
         page = await self.open(self.birch_links)
@@ -434,8 +455,9 @@ class Persona:
             await page.wait_for_timeout(300)
         errors, csp = await self.health(page)
         n = await page.evaluate(COUNT, "green")
+        why = "" if n > 300 else "; " + await self.vitals(page)
         await page.context.close()
-        return not errors and not csp and n > 300, f"4 laps of grow/release: {n} green px, errors {errors[:1]}"
+        return not errors and not csp and n > 300, f"4 laps of grow/release: {n} green px, errors {errors[:1]}{why}"
 
     # ---------------------------------------------------------------- run
 
@@ -489,12 +511,14 @@ async def main():
             engine = a.browser or "chromium"
             ctx_args = {"viewport": {"width": 1280, "height": 800}}
             label = {"chrome": "Google Chrome", "msedge": "Microsoft Edge"}.get(a.channel, engine.capitalize())
-        browser = await getattr(p, engine).launch(**({"channel": a.channel} if a.channel else {}))
+        launch = lambda: getattr(p, engine).launch(**({"channel": a.channel} if a.channel else {}))
+        browser = await launch()
         version = browser.version
         persona = Persona(browser, a.persona, ctx_args, tmp)
+        persona.relaunch = launch
         t0 = time.perf_counter()
         await persona.run()
-        await browser.close()
+        await persona.browser.close()
 
     passed = sum(r["pass"] for r in persona.results)
     report = {
