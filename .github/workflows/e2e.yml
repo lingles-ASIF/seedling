@@ -54,32 +54,49 @@ jobs:
     name: ${{ matrix.persona }} · ${{ matrix.label }} · ${{ matrix.os }}
     needs: build
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    # macOS machines run several targets one after another (see below).
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 50 || 25 }}
     strategy:
       fail-fast: false
       matrix:
+        # Each machine tests its list of targets in turn (tests/e2e/run_targets.py),
+        # one result file per target: 19 here plus real Safari = 20.
+        # GitHub hands out free macOS machines a few at a time per account, so
+        # macOS targets share machines: one for the desktop browsers, one for
+        # the Apple devices (plus real Safari's own). Linux and Windows
+        # machines are plentiful, so each target gets its own.
         include:
           # ---- desktop persona: every engine and branded browser, every OS ----
-          - { id: d-linux-chromium, os: ubuntu-latest, persona: desktop, label: Chromium, browser: chromium }
-          - { id: d-linux-chrome, os: ubuntu-latest, persona: desktop, label: Chrome, browser: chromium, channel: chrome }
-          - { id: d-linux-edge, os: ubuntu-latest, persona: desktop, label: Edge, browser: chromium, channel: msedge }
-          - { id: d-linux-firefox, os: ubuntu-latest, persona: desktop, label: Firefox, browser: firefox }
-          - { id: d-linux-webkit, os: ubuntu-latest, persona: desktop, label: WebKit, browser: webkit }
-          - { id: d-windows-chrome, os: windows-latest, persona: desktop, label: Chrome, browser: chromium, channel: chrome }
-          - { id: d-windows-edge, os: windows-latest, persona: desktop, label: Edge, browser: chromium, channel: msedge }
-          - { id: d-windows-firefox, os: windows-latest, persona: desktop, label: Firefox, browser: firefox }
-          - { id: d-windows-webkit, os: windows-latest, persona: desktop, label: WebKit, browser: webkit }
-          - { id: d-macos-chrome, os: macos-latest, persona: desktop, label: Chrome, browser: chromium, channel: chrome }
-          - { id: d-macos-edge, os: macos-latest, persona: desktop, label: Edge, browser: chromium, channel: msedge }
-          - { id: d-macos-firefox, os: macos-latest, persona: desktop, label: Firefox, browser: firefox }
-          - { id: d-macos-webkit, os: macos-latest, persona: desktop, label: WebKit (Safari engine), browser: webkit }
+          - { id: d-linux-chromium, os: ubuntu-latest, persona: desktop, label: Chromium, targets: [{ id: d-linux-chromium, persona: desktop, label: Chromium, browser: chromium }] }
+          - { id: d-linux-chrome, os: ubuntu-latest, persona: desktop, label: Chrome, targets: [{ id: d-linux-chrome, persona: desktop, label: Chrome, browser: chromium, channel: chrome }] }
+          - { id: d-linux-edge, os: ubuntu-latest, persona: desktop, label: Edge, targets: [{ id: d-linux-edge, persona: desktop, label: Edge, browser: chromium, channel: msedge }] }
+          - { id: d-linux-firefox, os: ubuntu-latest, persona: desktop, label: Firefox, targets: [{ id: d-linux-firefox, persona: desktop, label: Firefox, browser: firefox }] }
+          - { id: d-linux-webkit, os: ubuntu-latest, persona: desktop, label: WebKit, targets: [{ id: d-linux-webkit, persona: desktop, label: WebKit, browser: webkit }] }
+          - { id: d-windows-chrome, os: windows-latest, persona: desktop, label: Chrome, targets: [{ id: d-windows-chrome, persona: desktop, label: Chrome, browser: chromium, channel: chrome }] }
+          - { id: d-windows-edge, os: windows-latest, persona: desktop, label: Edge, targets: [{ id: d-windows-edge, persona: desktop, label: Edge, browser: chromium, channel: msedge }] }
+          - { id: d-windows-firefox, os: windows-latest, persona: desktop, label: Firefox, targets: [{ id: d-windows-firefox, persona: desktop, label: Firefox, browser: firefox }] }
+          - { id: d-windows-webkit, os: windows-latest, persona: desktop, label: WebKit, targets: [{ id: d-windows-webkit, persona: desktop, label: WebKit, browser: webkit }] }
+          - id: d-macos
+            os: macos-latest
+            persona: desktop
+            label: Chrome, Edge, Firefox, WebKit
+            targets:
+              - { id: d-macos-chrome, persona: desktop, label: Chrome, browser: chromium, channel: chrome }
+              - { id: d-macos-edge, persona: desktop, label: Edge, browser: chromium, channel: msedge }
+              - { id: d-macos-firefox, persona: desktop, label: Firefox, browser: firefox }
+              - { id: d-macos-webkit, persona: desktop, label: WebKit (Safari engine), browser: webkit }
           # ---- mobile persona: emulated devices on their real engines ----
-          - { id: m-iphone-15, os: macos-latest, persona: mobile, label: iPhone 15, device: "iPhone 15", browser: webkit }
-          - { id: m-iphone-se, os: macos-latest, persona: mobile, label: iPhone SE, device: "iPhone SE", browser: webkit }
-          - { id: m-ipad-mini, os: macos-latest, persona: mobile, label: iPad Mini, device: "iPad Mini", browser: webkit }
-          - { id: m-pixel-7, os: ubuntu-latest, persona: mobile, label: Pixel 7, device: "Pixel 7", browser: chromium }
-          - { id: m-galaxy-s9, os: ubuntu-latest, persona: mobile, label: Galaxy S9+, device: "Galaxy S9+", browser: chromium }
-          - { id: m-galaxy-tab, os: ubuntu-latest, persona: mobile, label: Galaxy Tab S4, device: "Galaxy Tab S4", browser: chromium }
+          - id: m-apple
+            os: macos-latest
+            persona: mobile
+            label: iPhone 15, iPhone SE, iPad Mini
+            targets:
+              - { id: m-iphone-15, persona: mobile, label: iPhone 15, device: "iPhone 15", browser: webkit }
+              - { id: m-iphone-se, persona: mobile, label: iPhone SE, device: "iPhone SE", browser: webkit }
+              - { id: m-ipad-mini, persona: mobile, label: iPad Mini, device: "iPad Mini", browser: webkit }
+          - { id: m-pixel-7, os: ubuntu-latest, persona: mobile, label: Pixel 7, targets: [{ id: m-pixel-7, persona: mobile, label: Pixel 7, device: "Pixel 7", browser: chromium }] }
+          - { id: m-galaxy-s9, os: ubuntu-latest, persona: mobile, label: Galaxy S9+, targets: [{ id: m-galaxy-s9, persona: mobile, label: Galaxy S9+, device: "Galaxy S9+", browser: chromium }] }
+          - { id: m-galaxy-tab, os: ubuntu-latest, persona: mobile, label: Galaxy Tab S4, targets: [{ id: m-galaxy-tab, persona: mobile, label: Galaxy Tab S4, device: "Galaxy Tab S4", browser: chromium }] }
     defaults:
       run:
         shell: bash
@@ -94,19 +111,10 @@ jobs:
           python-version: "3.12"
       - name: Install pinned Playwright (checksums verified)
         run: python -m pip install --require-hashes -r tests/e2e/requirements.txt
-      - name: Install the browser engine
-        if: ${{ !matrix.channel }}
-        run: python -m playwright install --with-deps ${{ matrix.browser }}
-      - name: Install ${{ matrix.label }} if this machine lacks it
-        if: ${{ matrix.channel }}
-        run: python -m playwright install --with-deps ${{ matrix.channel }} || echo "already installed"
-      - name: Run the ${{ matrix.persona }} persona
-        run: |
-          mkdir -p results
-          args=(--persona "${{ matrix.persona }}" --browser "${{ matrix.browser }}" --out "results/${{ matrix.id }}.json")
-          [ -n "${{ matrix.channel }}" ] && args+=(--channel "${{ matrix.channel }}")
-          [ -n "${{ matrix.device }}" ] && args+=(--device "${{ matrix.device }}")
-          python tests/e2e/personas.py "${args[@]}"
+      - name: Run the ${{ matrix.persona }} persona on ${{ matrix.label }}
+        env:
+          TARGETS: ${{ toJSON(matrix.targets) }}
+        run: python tests/e2e/run_targets.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:
