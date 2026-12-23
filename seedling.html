@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vLFyUzpDKJ4sfyiKfIqFBnggj8SfgNORzhwGIUa+AVA=' 'wasm-unsafe-eval'; style-src 'sha256-sKLVjHAYG5vHpnQbzt4rizp2U+XoVUs1d1SqcoPU21I='; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lCp/8JGBFy/ObedeLHcRNGmhntLzwCL1aUZ+e1EVfsc=' 'wasm-unsafe-eval'; style-src 'sha256-sKLVjHAYG5vHpnQbzt4rizp2U+XoVUs1d1SqcoPU21I='; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Seedling</title>
 <style>
@@ -316,7 +316,12 @@ const WASM_BASE64 = "AGFzbQEAAAABTQ9gAn9/AGAAAGABfwF/YAF9AX1gAX8AYAABfWADfX1/AGA
     if (e.isPrimary && armed && !armed.contains(e.target)) disarm();
     onMove(e);
   });
-  document.documentElement.addEventListener('pointerleave', e => { if (e.isPrimary) active = false; });
+  // Leaving the window: ignore only an extra finger's leave (#5), so a
+  // mouse, pen or any other leave still lets the plant go.
+  document.documentElement.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch' && !e.isPrimary) return;
+    active = false;
+  });
   const lift = e => { if (e.isPrimary && e.pointerType !== 'mouse') active = false; };
   window.addEventListener('pointerup', lift);
   window.addEventListener('pointercancel', lift);
