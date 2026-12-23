@@ -22,6 +22,9 @@ pub struct Recorder {
     max_x: f32,
     min_y: f32,
     links: Vec<u8>,
+    /// Where the page centres each linked shape's hit area (same formulas as
+    /// `web/template.html`), in drawing order.
+    pub link_spots: Vec<(f32, f32)>,
     /// Every stroke, with its points, in drawing order.
     pub paths: Vec<(StrokeKind, Vec<(f32, f32)>)>,
     /// Every leaf's kind.
@@ -75,6 +78,10 @@ impl Renderer for Recorder {
         finite(&[l.x, l.y, l.dir_x, l.dir_y, l.size, l.alpha]);
         self.leaves += 1;
         self.links.extend(l.link);
+        if l.link.is_some() {
+            let reach = if l.kind == LeafKind::Birch { l.size * 1.115 } else { l.size * 0.8 };
+            self.link_spots.push((l.x + l.dir_x * reach, l.y + l.dir_y * reach));
+        }
         self.leaf_kinds.push(l.kind);
     }
     fn flower(&mut self, f: Flower) {
@@ -83,6 +90,9 @@ impl Renderer for Recorder {
         assert!((0.0..=1.0).contains(&f.open));
         self.flowers += 1;
         self.links.extend(f.link);
+        if f.link.is_some() {
+            self.link_spots.push((f.x, f.y));
+        }
     }
 }
 
@@ -328,6 +338,57 @@ fn links_are_clamped() {
     assert_distinct(&record(&p).links, MAX_LINKS);
 }
 
+/// The tester's edge path for report #4: up from the seed in an S, then side
+/// to side through the top 30 px, then down each side edge.
+fn edge_doodle(w: f32, h: f32, g: f32) -> Vec<(f32, f32)> {
+    let mut path: Vec<(f32, f32)> = (0..120)
+        .map(|k| {
+            let t = fl(k) / 120.0;
+            (w / 2.0 + sin(t * 6.0 * core::f32::consts::PI) * w * 0.3, g - (g - h * 0.12) * t)
+        })
+        .collect();
+    path.extend((0..150).map(|k| {
+        let k = fl(k);
+        (w / 2.0 + sin(k / 7.0) * w * 0.35, 6.0 + sin(k / 5.0).abs() * 25.0)
+    }));
+    path.extend((0..80).map(|k| (3.0, h * 0.15 + fl(k))));
+    path.extend((0..80).map(|k| (w - 3.0, h * 0.15 + fl(k))));
+    path
+}
+
+/// Grow `config` along the edge path in many windows and seeds, and check
+/// that every linked shape's 30 px hit area lies fully inside the window.
+fn assert_links_inside_window(config: Config) {
+    const HIT: f32 = 15.0; // half the hit area
+    for (w, h) in [(863.0, 360.0), (734.0, 343.0), (320.0, 180.0), (1280.0, 800.0)] {
+        for seed in 1..=24 {
+            let mut p = Plant::new(w, h, seed);
+            p.set_config(config);
+            for (x, y) in edge_doodle(w, h, p.ground_y()) {
+                p.step(0.022, Some((x, y)));
+            }
+            for _ in 0..60 {
+                p.step(1.0 / 60.0, None); // finger lifted: the plant persists
+            }
+            for (x, y) in record(&p).link_spots {
+                assert!(
+                    (HIT..=w - HIT).contains(&x) && (HIT..=h - HIT).contains(&y),
+                    "{w}x{h} seed {seed}: a linked shape's hit area is centred at ({x:.1}, {y:.1}), \
+                     partly outside the window"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn linked_shapes_stay_tappable_near_the_window_edges() {
+    // Regression (tester report #4): on a short landscape phone, doodling
+    // along the top edge grew linked leaves above the window, where nobody
+    // could tap them.
+    assert_links_inside_window(with(12, true));
+}
+
 // ------------------------------------------------------------ circuit trees
 
 #[cfg(feature = "circuit")]
@@ -492,6 +553,68 @@ mod circuit {
         drive(&mut p, 300);
         assert!(p.has_plant());
         let _ = record(&p);
+    }
+
+    /// The tester's sweep for a short tree: the pointer moves slowly from 4 to
+    /// 120 px above the crust, on both sides of the trunk, out to 300 px.
+    fn sweep_low(p: &mut Plant) {
+        let (sx, _) = p.seed_position();
+        let ground = p.ground_y();
+        for dy in (4..120).step_by(4) {
+            for dx in [80.0, 300.0, -80.0, -300.0] {
+                for _ in 0..3 {
+                    p.step(1.0 / 60.0, Some((sx + dx, ground - fl(dy))));
+                }
+            }
+        }
+        for _ in 0..90 {
+            p.step(1.0 / 60.0, None); // let the leaves unfold (persist keeps the tree)
+        }
+    }
+
+    #[test]
+    fn short_trunks_still_grow_branches_and_links() {
+        // Regression (tester report #7): with `trunk_height` below
+        // `branch_spacing + 8` no branch slot fitted on the trunk, so the tree
+        // stayed a bare stick and none of its links ever appeared.
+        for (trunk, spacing) in [(20.0, 26.0), (30.0, 26.0), (33.0, 26.0), (45.0, 26.0), (100.0, 100.0), (20.0, 400.0)]
+        {
+            let mut p = Plant::new(1280.0, 800.0, 3);
+            p.set_config(Config {
+                style: Style::CircuitBirch,
+                links: 6,
+                persist: true,
+                trunk_height: trunk,
+                branch_spacing: spacing,
+                ..Config::default()
+            });
+            sweep_low(&mut p);
+            let r = record(&p);
+            assert!(
+                !traces(&r, StrokeKind::Trace).is_empty(),
+                "trunk_height {trunk} with branch_spacing {spacing} grew no branches"
+            );
+            assert!(!r.links.is_empty(), "trunk_height {trunk} with branch_spacing {spacing} showed no links");
+            let top = traces(&r, StrokeKind::Trunk)[0].iter().map(|&(_, y)| y).fold(f32::MAX, f32::min);
+            assert!(p.ground_y() - top <= trunk + 0.5, "the trunk must still respect trunk_height {trunk}");
+        }
+    }
+
+    #[test]
+    fn a_tiny_window_still_grows_a_branch() {
+        // Same cause as report #7, from the window instead of the setting: a
+        // short window caps the trunk below one branch spacing.
+        let mut p = Plant::new(320.0, 90.0, 4);
+        p.set_config(Config { style: Style::CircuitBirch, links: 2, persist: true, ..Config::default() });
+        sweep_low(&mut p);
+        assert!(!traces(&record(&p), StrokeKind::Trace).is_empty(), "a 90 px tall window grew no branches");
+    }
+
+    #[test]
+    fn birch_links_stay_tappable_near_the_window_edges() {
+        // Report #4, for circuit trees: traces stop 4 px from the edge, and a
+        // leaf at the end of an upward trace used to stick out past it.
+        assert_links_inside_window(Config { style: Style::CircuitBirch, links: 12, persist: true, ..Config::default() });
     }
 
     #[test]

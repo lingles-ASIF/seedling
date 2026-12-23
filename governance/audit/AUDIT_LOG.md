@@ -37,6 +37,9 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 31 | 2026-11-29 20:49:29 EST | `a41e681ab5` | test(e2e): one retry per use case, reported as flaky; Safari waits for the page | 5 | +47/-13 | not run (no gated paths changed) |
 | 32 | 2026-12-01 20:20:34 EST | `493c61ac99` | ci(e2e): share macOS machines between targets | 4 | +111/-33 | not run (no gated paths changed) |
 | 33 | 2026-12-01 20:50:47 EST | `851e848157` | test(e2e): retry in a fresh browser; record page health when nothing grows | 2 | +34/-8 | not run (no gated paths changed) |
+| 34 | 2026-12-22 15:36:33 EST | `fa0e19dc87` | fix(engine): short circuit trunks grow branches; links stay inside the window | 3 | +169/-8 | 100.0/95 PASS (fast, tree e51f70b96b) |
+| 35 | 2026-12-22 15:37:05 EST | `294cb78521` | fix(web): touch, label, link list, hint and contrast fixes from the tester | 5 | +298/-79 | 100.0/95 PASS (fast, tree 1946514b34) |
+| 36 | 2026-12-22 20:06:35 EST | `eff90b15c7` | fix(web): leaving the window lets the plant go for every pointer but an extra finger | 3 | +20/-5 | 100.0/95 PASS (fast, tree 61a6950a4d) |
 
 ## Entries
 
@@ -566,3 +569,44 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   |---|---:|---:|
   | `tests/e2e/README.md` | 5 | 3 |
   | `tests/e2e/personas.py` | 29 | 5 |
+
+### 2026-12-22 15:36:33 EST `fa0e19dc87` fix(engine): short circuit trunks grow branches; links stay inside the window
+
+- Commit: `fa0e19dc8737adbccfee953c13bc4938289c8b22`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: 100.0/95 PASS (fast, tree e51f70b96b)
+- Changes: 3 file(s), +169 / -8
+
+  | File | + | - |
+  |---|---:|---:|
+  | `crates/seedling/src/circuit.rs` | 19 | 3 |
+  | `crates/seedling/src/lib.rs` | 27 | 5 |
+  | `crates/seedling/src/tests.rs` | 123 | 0 |
+
+### 2026-12-22 15:37:05 EST `294cb78521` fix(web): touch, label, link list, hint and contrast fixes from the tester
+
+- Commit: `294cb78521d097c86b3583f3bf30a50108228313`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: 100.0/95 PASS (fast, tree 1946514b34)
+- Changes: 5 file(s), +298 / -79
+
+  | File | + | - |
+  |---|---:|---:|
+  | `README.md` | 5 | 2 |
+  | `demos/circuit-birch.html` | 93 | 26 |
+  | `seedling.html` | 93 | 26 |
+  | `tests/e2e/personas.py` | 16 | 1 |
+  | `web/template.html` | 91 | 24 |
+
+### 2026-12-22 20:06:35 EST `eff90b15c7` fix(web): leaving the window lets the plant go for every pointer but an extra finger
+
+- Commit: `eff90b15c704b171c7533e8eca7c1179214dd1e9`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: 100.0/95 PASS (fast, tree 61a6950a4d)
+- Changes: 3 file(s), +20 / -5
+
+  | File | + | - |
+  |---|---:|---:|
+  | `demos/circuit-birch.html` | 7 | 2 |
+  | `seedling.html` | 7 | 2 |
+  | `web/template.html` | 6 | 1 |

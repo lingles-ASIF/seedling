@@ -23,6 +23,12 @@ const TRUNK_FOG_REACH: f32 = 160.0; // px of trunk around the pointer that stay 
 const SIDE_DEADZONE: f32 = 14.0; // px either side of the trunk where no branch starts
 const LET_GO: f32 = 0.25; // s without being driven before a branch counts as finished
 const MIN_BRANCH: f32 = 22.0; // px every branch grows, even if the pointer moves on
+const SLOT_TOP_GAP: f32 = 8.0; // px a branch slot must sit below the trunk's top
+const SLOT_HEADROOM: f32 = SLOT_TOP_GAP + 2.0; // px a short trunk keeps above its one slot
+// px a trace stops short of the window's top and side edges: room for the
+// birch leaf at its end and the 30 px link hit area on it.
+const TRACE_EDGE: f32 = 28.0;
+const MIN_SLOT: f32 = 4.0; // px: smallest slot spacing a very short trunk falls back to
 
 /// The 8 trace directions, 45° apart, as unit vectors in screen space (y down).
 /// Index: 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE.
@@ -127,6 +133,16 @@ impl Plant {
         if want > 0.0 && want < room { want } else { room.max(0.0) }
     }
 
+    /// Vertical gap between branch slots, px: `Config::branch_spacing`, but
+    /// shortened when the trunk can't grow tall enough to hold even the first
+    /// slot, so every allowed `trunk_height` (and every window) still grows at
+    /// least one branch with its leaf and link.
+    fn slot_spacing(&self) -> f32 {
+        let spacing = self.config().branch_spacing;
+        let fits = self.trunk_cap() - SLOT_HEADROOM;
+        if spacing <= fits { spacing } else { fits.max(MIN_SLOT) }
+    }
+
     // ---------------------------------------------------------- simulation
 
     pub(crate) fn circuit_update(&mut self, dt: f32, drive: Drive) {
@@ -209,14 +225,14 @@ impl Plant {
             return; // pointer on the trunk: the trunk is what grows
         }
         let side: f32 = if dx > 0.0 { 1.0 } else { -1.0 };
-        let spacing = cfg.branch_spacing;
+        let spacing = self.slot_spacing();
         let top = self.ground - self.circuit.trunk;
         // Height slot, counted up from the crust; `my` is clamped to
         // ±COORD_LIMIT, so the result is far inside i32.
         #[allow(clippy::cast_possible_truncation)]
         let bucket = ((self.ground - my) / spacing + 0.5) as i32;
         let attach_y = self.ground - fl(usize::try_from(bucket.max(0)).unwrap_or(0)) * spacing;
-        if bucket < 1 || attach_y < top + 8.0 {
+        if bucket < 1 || attach_y < top + SLOT_TOP_GAP {
             return; // below the first slot, or above what the trunk has reached
         }
 
@@ -367,7 +383,7 @@ impl Plant {
                 }
                 let step = rem.min(STEP).min(d).min(b.max_len - b.len);
                 let (nx, ny) = (tip[0] + DIRS[b.dir].0 * step, tip[1] + DIRS[b.dir].1 * step);
-                if nx < 4.0 || nx > w - 4.0 || ny < 4.0 || ny > ground - 6.0 {
+                if nx < TRACE_EDGE || nx > w - TRACE_EDGE || ny < TRACE_EDGE || ny > ground - 6.0 {
                     b.growing = false; // reached the edge of the window or the soil
                     break;
                 }

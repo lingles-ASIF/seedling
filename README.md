@@ -66,8 +66,11 @@ at the top of `<body>` in `web/template.html` (or directly in `seedling.html`):
   accepted; anything else (such as `javascript:`) is skipped. Labels are shown
   as plain text, never as HTML.
 - **Everyone can use them:** linked leaves get a gold ring and a label on
-  hover. Keyboard and screen-reader visitors get the same links as a list that
-  appears when they press Tab (in Safari too, with no setting to change).
+  hover. On touch screens, which can't hover, the first tap on a linked leaf
+  shows its label and a second tap on the same leaf opens the link. Keyboard
+  and screen-reader visitors get the same links as a list that appears when
+  they press Tab (in Safari too, with no setting to change); a long list
+  scrolls instead of running off the screen.
 - **Persist:** with links, the grown plant stays when the pointer leaves, so
   visitors can come back and click; returning to the seed still resets it.
   Set `"persist": false` for the original wither-away behaviour.

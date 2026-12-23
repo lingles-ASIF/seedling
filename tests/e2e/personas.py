@@ -311,6 +311,20 @@ class Persona:
                     break
                 t = await page.evaluate(AIM)
                 href, cx, cy = t["href"], t["x"], t["y"]
+        preview = ""
+        if self.mobile:
+            # A touch screen can't hover, so the first tap only shows where the
+            # leaf goes; the second tap on the same leaf follows the link.
+            start = page.url
+            await page.touchscreen.tap(cx, cy)
+            await page.wait_for_timeout(400)
+            shown = await page.evaluate("""([x, y]) => { const e = document.elementFromPoint(x, y);
+                const a = e && e.closest('a.leaf-link'); const s = a && a.querySelector('span');
+                return s ? Number(getComputedStyle(s).opacity) : 0 }""", [cx, cy])
+            if page.url != start or shown < 0.5:
+                await page.context.close()
+                return False, f"first tap should show the label and stay (label opacity {shown}, url {page.url})"
+            preview = "label on first tap, "
         async with page.expect_navigation(timeout=8000):
             if self.mobile:
                 await page.touchscreen.tap(cx, cy)
@@ -320,7 +334,8 @@ class Persona:
         ok = page.url == href and title.startswith("Target")
         await page.context.close()
         note = " (all linked leaves overlapped; followed the one on top)" if target["covered"] else ""
-        return ok, f"{'tapped' if self.mobile else 'clicked'} a leaf -> {page.url.rsplit('/', 1)[-1]} ({title!r}){note}"
+        return ok, (f"{preview}{'tapped' if self.mobile else 'clicked'} a leaf -> "
+                    f"{page.url.rsplit('/', 1)[-1]} ({title!r}){note}")
 
     async def l2_follow(self):
         return await self.follow_link(self.vine_links)
