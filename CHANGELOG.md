@@ -30,6 +30,11 @@ from conventional commit messages.
 
 ### Added
 
+- Issue to pull request (workflow `Factory`): when the owner labels an issue
+  `factory`, Claude writes the change and its tests on a branch, commits
+  through the security-gate hooks and opens a draft pull request, where CI
+  and Cross-browser run as usual. Merging stays with the owner. Setup is in
+  CONTRIBUTING.md.
 - Cross-browser end-user personas (`tests/e2e/`, workflow `Cross-browser`):
   a desktop persona (mouse, keyboard) in Chrome, Edge, Firefox and WebKit on
   Windows, macOS and Linux plus real Safari, and a mobile persona (touch,

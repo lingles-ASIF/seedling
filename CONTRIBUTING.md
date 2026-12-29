@@ -70,6 +70,40 @@ Fill in the PR template checklist. CI posts the gate score table as a single
 comment on the PR and updates it on every push. Change requests from users
 are issues labelled `change-request`; link them from the PR.
 
+## Issue to pull request (the factory)
+
+`.github/workflows/factory.yml` turns an issue into a draft pull request.
+
+1. The owner adds the label `factory` to an open issue. Labels from anyone
+   else are ignored, so an issue someone files on this public repository is
+   built only once the owner decides it should be.
+2. Claude reads the issue and this guide, writes the change and its tests on
+   a branch `claude/issue-N-...`, runs `cargo test`, rebuilds `seedling.html`
+   when Rust or `web/` changed, adds the CHANGELOG line and commits through
+   the hooks above (fast gate, trailers, audit log). It posts a progress
+   checklist on the issue as it goes.
+3. A script step opens a draft pull request that says `Closes #N`. Because it
+   is opened with the Claude GitHub App's token, CI and Cross-browser run on
+   it as on any other pull request.
+4. The owner reviews, marks it ready and merges. The workflow never merges,
+   approves, tags or releases, and Claude is told not to touch `.github/`,
+   the gate, the governance config, licences, the CSP or dependencies.
+
+Claude sees the issue's title and body and only the owner's comments on it.
+Comments alone do not start a run: to build again, remove and re-add the
+label. Review comments on the pull request are for the owner; the factory
+does not act on them.
+
+One-time setup (owner only):
+
+- Install the [Claude GitHub App](https://github.com/apps/claude) on this
+  repository.
+- Add the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (run
+  `claude setup-token`; uses a Claude subscription). To bill the Claude API
+  instead, add `ANTHROPIC_API_KEY` and switch the commented input in the
+  workflow.
+- Create the label `factory`.
+
 ## Licensing of contributions
 
 Unless you explicitly state otherwise, any contribution intentionally

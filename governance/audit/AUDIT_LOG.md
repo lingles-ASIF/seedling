@@ -37,6 +37,7 @@ Every commit in this repository, oldest first, regenerated deterministically fro
 | 31 | 2026-11-29 20:49:29 EST | `a41e681ab5` | test(e2e): one retry per use case, reported as flaky; Safari waits for the page | 5 | +47/-13 | not run (no gated paths changed) |
 | 32 | 2026-12-01 20:20:34 EST | `493c61ac99` | ci(e2e): share macOS machines between targets | 4 | +111/-33 | not run (no gated paths changed) |
 | 33 | 2026-12-01 20:50:47 EST | `851e848157` | test(e2e): retry in a fresh browser; record page health when nothing grows | 2 | +34/-8 | not run (no gated paths changed) |
+| 34 | 2026-12-29 16:06:10 EST | `44c35f2153` | ci(factory): turn a labelled issue into a draft pull request | 3 | +210/-0 | not run (no gated paths changed) |
 
 ## Entries
 
@@ -566,3 +567,16 @@ Every commit in this repository, oldest first, regenerated deterministically fro
   |---|---:|---:|
   | `tests/e2e/README.md` | 5 | 3 |
   | `tests/e2e/personas.py` | 29 | 5 |
+
+### 2026-12-29 16:06:10 EST `44c35f2153` ci(factory): turn a labelled issue into a draft pull request
+
+- Commit: `44c35f215369bb1a59024833dd7571093722a23b`
+- Author: Claude; co-author(s): Claude Opus 5.5
+- Security gate: not run (no gated paths changed)
+- Changes: 3 file(s), +210 / -0
+
+  | File | + | - |
+  |---|---:|---:|
+  | `.github/workflows/factory.yml` | 171 | 0 |
+  | `CHANGELOG.md` | 5 | 0 |
+  | `CONTRIBUTING.md` | 34 | 0 |
